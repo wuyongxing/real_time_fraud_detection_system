@@ -1,0 +1,3 @@
+$ terraform -chdir=infra/terraform validate
+Success! The configuration is valid.
+

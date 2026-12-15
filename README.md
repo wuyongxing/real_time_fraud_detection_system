@@ -258,6 +258,8 @@ Local verification completed on 2026-12-15:
 
 - 50 unit tests and 3 integration tests passed;
 - 88.0% total line coverage and 68.1% total branch coverage;
+- Helm lint/template rendering, Terraform formatting, and Terraform validation
+  passed;
 - the local demo produced exactly the expected clean and fraud outcomes;
 - a forced worker crash and restart during a 100-transaction burst produced
   zero lost transactions, zero duplicate alerts, and an empty DLQ;

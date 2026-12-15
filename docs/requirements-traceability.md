@@ -8,7 +8,7 @@ tests, and operational evidence.
 | Analyze financial transactions in real time | API accepts transactions and enqueues them; worker long-polls SQS and evaluates them asynchronously | Unit tests for API and worker; `TransactionFlowIT`; local demo |
 | Use a simple rule-based detection mechanism | `AmountThresholdRule` and `SuspiciousAccountRule` in the pure Java domain module | `AmountThresholdRuleTest`, `SuspiciousAccountRuleTest`, `RuleEngineTest` |
 | Notify on a fraudulent transaction | Structured `FRAUD_ALERT` log event plus SNS publication | SNS and logging tests in `TransactionFlowIT`; local demo; CloudWatch metric filter and alarms |
-| Deploy on a Kubernetes cluster on a cloud platform | Terraform provisions EKS; Helm chart deploys API and worker | `helm lint`, `helm template`, `terraform fmt`, `terraform validate`; deployment script |
+| Deploy on a Kubernetes cluster on a cloud platform | Terraform provisions EKS; Helm chart deploys API and worker | `helm lint`, `helm template`, `terraform fmt`, `terraform validate` (all passed); deployment script |
 | Use Deployment, Service, and HPA | `deployment-api.yaml`, `deployment-worker.yaml`, `service-api.yaml`, `hpa-api.yaml`, `hpa-worker.yaml` | Helm rendering and EKS runtime checks |
 | Use a message queue for incoming transactions | SQS queue with DLQ policy, publisher, and poller | Unit tests, local provisioning, `TransactionFlowIT` |
 | Handle real-time data with low latency | Long polling, batch receive, async detection, no synchronous rule call in the request path; HPA | k6 load scenario; metrics and `detectionLatencyMs` logs |

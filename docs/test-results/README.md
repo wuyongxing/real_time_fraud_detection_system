@@ -141,16 +141,17 @@ local functional correctness. It is not the 10-minute EKS/HPA baseline from the
 | `helm lint --strict` | Passed |
 | `helm template` rendering and YAML parsing | Passed; 10 Kubernetes objects rendered |
 | `terraform fmt -recursive` | Passed |
+| `terraform init -backend=false` | Passed |
+| `terraform validate` | Passed against AWS provider `5.100.0` |
 
-The Terraform initialization/validation step depends on downloading the AWS
-provider and is also run by the CI infrastructure job. The local provider
-download did not finish in this environment; perform it with the commands
-below or through the CI infrastructure job:
+The Terraform validation command:
 
 ```bash
 terraform -chdir=infra/terraform init -backend=false
 terraform -chdir=infra/terraform validate
 ```
+
+Local validation output: [terraform-validate.txt](terraform-validate.txt).
 
 ## Amazon EKS Verification
 
