@@ -19,7 +19,7 @@ variable "environment" {
 variable "cluster_version" {
   description = "Amazon EKS Kubernetes version"
   type        = string
-  default     = "1.31"
+  default     = "1.36"
 }
 
 variable "availability_zone_count" {

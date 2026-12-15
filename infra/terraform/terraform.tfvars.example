@@ -1,7 +1,9 @@
 aws_region       = "us-east-1"
 project_name     = "fraud-detection"
 environment      = "dev"
-cluster_version  = "1.31"
+# 1.36 is in Amazon EKS standard support as of December 2026.
+# Check the EKS release calendar before deploying much later.
+cluster_version  = "1.36"
 node_instance_type = "t3.medium"
 
 # Two NAT gateways are the default for availability. Set this to true to reduce cost.
