@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FraudMetrics.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Service</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.observability</a> &gt; <span class="el_source">FraudMetrics.java</span></div><h1>FraudMetrics.java</h1><pre class="source lang-java linenums">package com.frauddetection.observability;
+
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+
+/**
+ * Central application metrics. Keeping meter names in one place makes the
+ * Prometheus endpoint and the CloudWatch dashboard conventions easy to audit.
+ */
+@Component
+public class FraudMetrics {
+
+    private final Counter acceptedTransactions;
+    private final Counter processedTransactions;
+    private final Counter flaggedTransactions;
+    private final Counter duplicateTransactions;
+    private final Counter processingFailures;
+    private final Counter ingestionFailures;
+    private final Counter alertsPublished;
+    private final Counter alertFailures;
+    private final Timer ingestionLatency;
+    private final Timer clearDetectionLatency;
+    private final Timer fraudDetectionLatency;
+
+<span class="fc" id="L29">    public FraudMetrics(MeterRegistry registry) {</span>
+<span class="fc" id="L30">        acceptedTransactions = Counter.builder(&quot;fraud.transactions.accepted&quot;)</span>
+<span class="fc" id="L31">                .description(&quot;Transactions accepted by the ingestion API&quot;)</span>
+<span class="fc" id="L32">                .register(registry);</span>
+<span class="fc" id="L33">        processedTransactions = Counter.builder(&quot;fraud.transactions.processed&quot;)</span>
+<span class="fc" id="L34">                .description(&quot;Transactions processed by the detection worker&quot;)</span>
+<span class="fc" id="L35">                .register(registry);</span>
+<span class="fc" id="L36">        flaggedTransactions = Counter.builder(&quot;fraud.transactions.flagged&quot;)</span>
+<span class="fc" id="L37">                .description(&quot;Transactions that matched at least one fraud rule&quot;)</span>
+<span class="fc" id="L38">                .register(registry);</span>
+<span class="fc" id="L39">        duplicateTransactions = Counter.builder(&quot;fraud.transactions.duplicates&quot;)</span>
+<span class="fc" id="L40">                .description(&quot;Queue deliveries skipped by the idempotency guard&quot;)</span>
+<span class="fc" id="L41">                .register(registry);</span>
+<span class="fc" id="L42">        processingFailures = Counter.builder(&quot;fraud.transactions.processing.failures&quot;)</span>
+<span class="fc" id="L43">                .description(&quot;Worker processing attempts that failed and will be retried&quot;)</span>
+<span class="fc" id="L44">                .register(registry);</span>
+<span class="fc" id="L45">        ingestionFailures = Counter.builder(&quot;fraud.transactions.ingestion.failures&quot;)</span>
+<span class="fc" id="L46">                .description(&quot;Queued submissions that could not be accepted&quot;)</span>
+<span class="fc" id="L47">                .register(registry);</span>
+<span class="fc" id="L48">        alertsPublished = Counter.builder(&quot;fraud.alerts.published&quot;)</span>
+<span class="fc" id="L49">                .description(&quot;Fraud alerts published to SNS&quot;)</span>
+<span class="fc" id="L50">                .register(registry);</span>
+<span class="fc" id="L51">        alertFailures = Counter.builder(&quot;fraud.alerts.failures&quot;)</span>
+<span class="fc" id="L52">                .description(&quot;Fraud alerts that failed to publish to SNS&quot;)</span>
+<span class="fc" id="L53">                .register(registry);</span>
+<span class="fc" id="L54">        ingestionLatency = Timer.builder(&quot;fraud.ingestion.latency&quot;)</span>
+<span class="fc" id="L55">                .description(&quot;Time spent enqueueing a transaction&quot;)</span>
+<span class="fc" id="L56">                .register(registry);</span>
+<span class="fc" id="L57">        clearDetectionLatency = Timer.builder(&quot;fraud.detection.latency&quot;)</span>
+<span class="fc" id="L58">                .description(&quot;Time from enqueueing to a clear decision&quot;)</span>
+<span class="fc" id="L59">                .tag(&quot;flagged&quot;, &quot;false&quot;)</span>
+<span class="fc" id="L60">                .register(registry);</span>
+<span class="fc" id="L61">        fraudDetectionLatency = Timer.builder(&quot;fraud.detection.latency&quot;)</span>
+<span class="fc" id="L62">                .description(&quot;Time from enqueueing to a fraud decision&quot;)</span>
+<span class="fc" id="L63">                .tag(&quot;flagged&quot;, &quot;true&quot;)</span>
+<span class="fc" id="L64">                .register(registry);</span>
+<span class="fc" id="L65">    }</span>
+
+    public void transactionAccepted() {
+<span class="fc" id="L68">        acceptedTransactions.increment();</span>
+<span class="fc" id="L69">    }</span>
+
+    public void transactionProcessed() {
+<span class="fc" id="L72">        processedTransactions.increment();</span>
+<span class="fc" id="L73">    }</span>
+
+    public void transactionFlagged() {
+<span class="fc" id="L76">        flaggedTransactions.increment();</span>
+<span class="fc" id="L77">    }</span>
+
+    public void transactionDuplicate() {
+<span class="fc" id="L80">        duplicateTransactions.increment();</span>
+<span class="fc" id="L81">    }</span>
+
+    public void processingFailed() {
+<span class="nc" id="L84">        processingFailures.increment();</span>
+<span class="nc" id="L85">    }</span>
+
+    public void ingestionFailed() {
+<span class="fc" id="L88">        ingestionFailures.increment();</span>
+<span class="fc" id="L89">    }</span>
+
+    public void alertPublished() {
+<span class="fc" id="L92">        alertsPublished.increment();</span>
+<span class="fc" id="L93">    }</span>
+
+    public void alertFailed() {
+<span class="fc" id="L96">        alertFailures.increment();</span>
+<span class="fc" id="L97">    }</span>
+
+    public void recordIngestionLatency(Duration duration) {
+<span class="fc" id="L100">        ingestionLatency.record(duration);</span>
+<span class="fc" id="L101">    }</span>
+
+    public void recordDetectionLatency(Duration duration, boolean flagged) {
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        (flagged ? fraudDetectionLatency : clearDetectionLatency).record(duration);</span>
+<span class="fc" id="L105">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

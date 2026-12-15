@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FraudDetectionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Service</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.worker</a> &gt; <span class="el_source">FraudDetectionService.java</span></div><h1>FraudDetectionService.java</h1><pre class="source lang-java linenums">package com.frauddetection.worker;
+
+import com.frauddetection.alert.FraudAlert;
+import com.frauddetection.alert.FraudAlertPublisher;
+import com.frauddetection.domain.model.Transaction;
+import com.frauddetection.domain.rule.FraudDecision;
+import com.frauddetection.domain.rule.RuleEngine;
+import com.frauddetection.observability.FraudMetrics;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+@ConditionalOnProperty(prefix = &quot;fraud.worker&quot;, name = &quot;enabled&quot;, havingValue = &quot;true&quot;)
+public class FraudDetectionService {
+
+<span class="fc" id="L26">    private static final Logger log = LoggerFactory.getLogger(FraudDetectionService.class);</span>
+<span class="fc" id="L27">    private static final List&lt;String&gt; CONTEXT_KEYS = List.of(</span>
+            &quot;event&quot;, &quot;flagged&quot;, &quot;ruleIds&quot;, &quot;accountIdMasked&quot;, &quot;amount&quot;, &quot;currency&quot;, &quot;merchantId&quot;, &quot;detectedAt&quot;,
+            &quot;detectionLatencyMs&quot;);
+
+    private final RuleEngine ruleEngine;
+    private final ProcessedTransactionStore processedTransactionStore;
+    private final FraudAlertPublisher alertPublisher;
+    private final FraudMetrics metrics;
+    private final Clock clock;
+
+    public FraudDetectionService(
+            RuleEngine ruleEngine,
+            ProcessedTransactionStore processedTransactionStore,
+            FraudAlertPublisher alertPublisher,
+            FraudMetrics metrics,
+<span class="fc" id="L42">            Clock clock) {</span>
+<span class="fc" id="L43">        this.ruleEngine = ruleEngine;</span>
+<span class="fc" id="L44">        this.processedTransactionStore = processedTransactionStore;</span>
+<span class="fc" id="L45">        this.alertPublisher = alertPublisher;</span>
+<span class="fc" id="L46">        this.metrics = metrics;</span>
+<span class="fc" id="L47">        this.clock = clock;</span>
+<span class="fc" id="L48">    }</span>
+
+    public ProcessingOutcome process(Transaction transaction, String traceId, Instant enqueuedAt) {
+<span class="fc" id="L51">        Optional&lt;ProcessingClaim&gt; claim = processedTransactionStore.claim(transaction.transactionId(), traceId);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (claim.isEmpty()) {</span>
+<span class="fc" id="L53">            metrics.transactionDuplicate();</span>
+<span class="fc" id="L54">            log.info(&quot;Duplicate transaction delivery skipped&quot;);</span>
+<span class="fc" id="L55">            return ProcessingOutcome.DUPLICATE;</span>
+        }
+
+        try {
+<span class="fc" id="L59">            FraudDecision decision = ruleEngine.evaluate(transaction);</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            Long detectionLatencyMs = enqueuedAt == null</span>
+<span class="nc" id="L61">                    ? null</span>
+<span class="fc" id="L62">                    : Duration.between(enqueuedAt, decision.evaluatedAt()).toMillis();</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (decision.flagged()) {</span>
+<span class="fc" id="L64">                publishFraudAlert(transaction, decision, traceId, detectionLatencyMs);</span>
+<span class="fc" id="L65">                metrics.transactionFlagged();</span>
+            } else {
+<span class="fc" id="L67">                logClearDecision(detectionLatencyMs);</span>
+            }
+
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            if (enqueuedAt != null) {</span>
+<span class="fc" id="L71">                metrics.recordDetectionLatency(</span>
+<span class="fc" id="L72">                        Duration.between(enqueuedAt, decision.evaluatedAt()),</span>
+<span class="fc" id="L73">                        decision.flagged());</span>
+            }
+
+<span class="fc" id="L76">            processedTransactionStore.markProcessed(claim.get());</span>
+<span class="fc" id="L77">            metrics.transactionProcessed();</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">            return decision.flagged() ? ProcessingOutcome.FRAUD : ProcessingOutcome.CLEAR;</span>
+<span class="fc" id="L79">        } catch (RuntimeException exception) {</span>
+<span class="fc" id="L80">            processedTransactionStore.release(claim.get());</span>
+<span class="fc" id="L81">            throw exception;</span>
+        } finally {
+<span class="fc" id="L83">            clearContext();</span>
+        }
+    }
+
+    private void publishFraudAlert(
+            Transaction transaction,
+            FraudDecision decision,
+            String traceId,
+            Long detectionLatencyMs) {
+<span class="fc" id="L92">        MDC.put(&quot;event&quot;, &quot;FRAUD_ALERT&quot;);</span>
+<span class="fc" id="L93">        MDC.put(&quot;flagged&quot;, &quot;true&quot;);</span>
+<span class="fc" id="L94">        MDC.put(&quot;ruleIds&quot;, ruleIds(decision));</span>
+<span class="fc" id="L95">        MDC.put(&quot;accountIdMasked&quot;, maskAccountId(transaction.accountId()));</span>
+<span class="fc" id="L96">        MDC.put(&quot;amount&quot;, transaction.amount().toPlainString());</span>
+<span class="fc" id="L97">        MDC.put(&quot;currency&quot;, transaction.currency());</span>
+<span class="fc" id="L98">        MDC.put(&quot;merchantId&quot;, transaction.merchantId());</span>
+<span class="fc" id="L99">        MDC.put(&quot;detectedAt&quot;, decision.evaluatedAt().toString());</span>
+<span class="fc" id="L100">        putLatency(detectionLatencyMs);</span>
+<span class="fc" id="L101">        log.warn(&quot;Fraud detected for transaction {}&quot;, transaction.transactionId());</span>
+
+<span class="fc" id="L103">        FraudAlert alert = new FraudAlert(</span>
+                &quot;FRAUD_ALERT&quot;,
+<span class="fc" id="L105">                transaction.transactionId(),</span>
+<span class="fc" id="L106">                maskAccountId(transaction.accountId()),</span>
+<span class="fc" id="L107">                transaction.amount(),</span>
+<span class="fc" id="L108">                transaction.currency(),</span>
+<span class="fc" id="L109">                transaction.merchantId(),</span>
+<span class="fc" id="L110">                transaction.merchantCategory(),</span>
+<span class="fc" id="L111">                transaction.countryCode(),</span>
+<span class="fc" id="L112">                transaction.occurredAt(),</span>
+<span class="fc" id="L113">                decision.evaluatedAt(),</span>
+<span class="fc" id="L114">                decision.ruleHits(),</span>
+                traceId);
+        try {
+<span class="fc" id="L117">            alertPublisher.publish(alert);</span>
+<span class="fc" id="L118">            metrics.alertPublished();</span>
+<span class="fc" id="L119">        } catch (RuntimeException exception) {</span>
+<span class="fc" id="L120">            metrics.alertFailed();</span>
+<span class="fc" id="L121">            throw exception;</span>
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">    }</span>
+
+    private void logClearDecision(Long detectionLatencyMs) {
+<span class="fc" id="L126">        MDC.put(&quot;event&quot;, &quot;TRANSACTION_PROCESSED&quot;);</span>
+<span class="fc" id="L127">        MDC.put(&quot;flagged&quot;, &quot;false&quot;);</span>
+<span class="fc" id="L128">        MDC.put(&quot;ruleIds&quot;, &quot;&quot;);</span>
+<span class="fc" id="L129">        putLatency(detectionLatencyMs);</span>
+<span class="fc" id="L130">        log.info(&quot;Transaction processed with no fraud rule matches&quot;);</span>
+<span class="fc" id="L131">    }</span>
+
+    private static void putLatency(Long detectionLatencyMs) {
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        if (detectionLatencyMs != null) {</span>
+<span class="fc" id="L135">            MDC.put(&quot;detectionLatencyMs&quot;, Long.toString(detectionLatencyMs));</span>
+        }
+<span class="fc" id="L137">    }</span>
+
+    private static String ruleIds(FraudDecision decision) {
+<span class="fc" id="L140">        return decision.ruleHits().stream()</span>
+<span class="fc" id="L141">                .map(hit -&gt; hit.ruleId())</span>
+<span class="fc" id="L142">                .sorted()</span>
+<span class="fc" id="L143">                .collect(Collectors.joining(&quot;,&quot;));</span>
+    }
+
+    private static String maskAccountId(String accountId) {
+<span class="fc" id="L147">        String trimmed = accountId.trim();</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (trimmed.length() &lt;= 4) {</span>
+<span class="fc" id="L149">            return &quot;****&quot;;</span>
+        }
+<span class="fc" id="L151">        return &quot;****&quot; + trimmed.substring(trimmed.length() - 4);</span>
+    }
+
+    private static void clearContext() {
+<span class="fc" id="L155">        CONTEXT_KEYS.forEach(MDC::remove);</span>
+<span class="fc" id="L156">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

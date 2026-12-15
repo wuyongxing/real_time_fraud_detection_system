@@ -1,0 +1,19 @@
+{
+  "timestamp": "2026-12-15T14:41:41.960552+00:00",
+  "runId": "3d9588c6",
+  "workerKilledAt": "2026-12-15T14:41:04.219732+00:00",
+  "workerRestartedAt": "2026-12-15T14:41:06.250369+00:00",
+  "workerRecoverySeconds": 4.66,
+  "transactionsSubmitted": 100,
+  "httpAccepted": 100,
+  "httpFailed": 0,
+  "transactionsProcessed": 100,
+  "missingTransactions": 0,
+  "expectedFraudAlerts": 20,
+  "alertsReceived": 20,
+  "missingAlertIds": [],
+  "unexpectedAlertIds": [],
+  "duplicateAlerts": {},
+  "dlqMessages": 0,
+  "ok": true
+}

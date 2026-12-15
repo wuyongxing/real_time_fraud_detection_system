@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CloudWatchLogsAppender.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Service</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.logging</a> &gt; <span class="el_source">CloudWatchLogsAppender.java</span></div><h1>CloudWatchLogsAppender.java</h1><pre class="source lang-java linenums">package com.frauddetection.logging;
+
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.AppenderBase;
+import ch.qos.logback.core.encoder.Encoder;
+import org.springframework.util.StringUtils;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.cloudwatchlogs.CloudWatchLogsClient;
+import software.amazon.awssdk.services.cloudwatchlogs.CloudWatchLogsClientBuilder;
+import software.amazon.awssdk.services.cloudwatchlogs.model.CreateLogGroupRequest;
+import software.amazon.awssdk.services.cloudwatchlogs.model.CreateLogStreamRequest;
+import software.amazon.awssdk.services.cloudwatchlogs.model.InputLogEvent;
+import software.amazon.awssdk.services.cloudwatchlogs.model.PutLogEventsRequest;
+import software.amazon.awssdk.services.cloudwatchlogs.model.ResourceAlreadyExistsException;
+
+import java.net.InetAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Ships Logback events to CloudWatch Logs asynchronously.
+ *
+ * &lt;p&gt;The appender is deliberately independent of the Spring application
+ * context so that bootstrap failures and other early log events are shipped
+ * as well. When no log group is configured the appender stays disabled and
+ * console logging remains the only sink.&lt;/p&gt;
+ */
+<span class="fc" id="L37">public class CloudWatchLogsAppender extends AppenderBase&lt;ILoggingEvent&gt; {</span>
+
+    private static final int MAX_BATCH_EVENTS = 500;
+    private static final int MAX_EVENT_BYTES = 256 * 1024;
+    private static final int MAX_BATCH_BYTES = 900_000;
+    private static final int MAX_QUEUE_EVENTS = 20_000;
+
+<span class="fc" id="L44">    private final BlockingQueue&lt;InputLogEvent&gt; queue = new LinkedBlockingQueue&lt;&gt;(MAX_QUEUE_EVENTS);</span>
+<span class="fc" id="L45">    private final AtomicLong droppedEvents = new AtomicLong();</span>
+<span class="fc" id="L46">    private final Object enqueueLock = new Object();</span>
+
+    private String logGroup;
+<span class="fc" id="L49">    private String logStreamPrefix = &quot;fraud-detection&quot;;</span>
+<span class="fc" id="L50">    private String region = &quot;us-east-1&quot;;</span>
+    private String endpointOverride;
+<span class="fc" id="L52">    private long flushIntervalMillis = 1_000;</span>
+    private Encoder&lt;ILoggingEvent&gt; encoder;
+
+    private CloudWatchLogsClient client;
+    private Thread shippingThread;
+    private volatile boolean running;
+    private String logStreamName;
+    private long lastTimestamp;
+
+    public void setLogGroup(String logGroup) {
+<span class="fc" id="L62">        this.logGroup = logGroup;</span>
+<span class="fc" id="L63">    }</span>
+
+    public void setLogStreamPrefix(String logStreamPrefix) {
+<span class="fc" id="L66">        this.logStreamPrefix = logStreamPrefix;</span>
+<span class="fc" id="L67">    }</span>
+
+    public void setRegion(String region) {
+<span class="fc" id="L70">        this.region = region;</span>
+<span class="fc" id="L71">    }</span>
+
+    public void setEndpointOverride(String endpointOverride) {
+<span class="fc" id="L74">        this.endpointOverride = endpointOverride;</span>
+<span class="fc" id="L75">    }</span>
+
+    public void setFlushIntervalMillis(long flushIntervalMillis) {
+<span class="fc" id="L78">        this.flushIntervalMillis = flushIntervalMillis;</span>
+<span class="fc" id="L79">    }</span>
+
+    public void setEncoder(Encoder&lt;ILoggingEvent&gt; encoder) {
+<span class="fc" id="L82">        this.encoder = encoder;</span>
+<span class="fc" id="L83">    }</span>
+
+    @Override
+    public void start() {
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (!StringUtils.hasText(logGroup)) {</span>
+<span class="nc" id="L88">            addInfo(&quot;CloudWatch logging is disabled because no log group was configured&quot;);</span>
+<span class="nc" id="L89">            return;</span>
+        }
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (encoder == null) {</span>
+<span class="nc" id="L92">            addError(&quot;CloudWatch logging is disabled because no encoder was configured&quot;);</span>
+<span class="nc" id="L93">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L97">            encoder.setContext(getContext());</span>
+<span class="fc" id="L98">            encoder.start();</span>
+
+<span class="fc bfc" id="L100" title="All 2 branches covered.">            if (client == null) {</span>
+<span class="fc" id="L101">                CloudWatchLogsClientBuilder builder = CloudWatchLogsClient.builder()</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                        .region(Region.of(StringUtils.hasText(region) ? region : &quot;us-east-1&quot;));</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                if (StringUtils.hasText(endpointOverride)) {</span>
+<span class="fc" id="L104">                    builder.endpointOverride(URI.create(endpointOverride));</span>
+                }
+<span class="fc" id="L106">                client = builder.build();</span>
+            }
+
+<span class="fc" id="L109">            ensureLogGroup();</span>
+<span class="fc" id="L110">            logStreamName = trimSlashes(logStreamPrefix) + &quot;/&quot; + hostname() + &quot;-&quot;</span>
+<span class="fc" id="L111">                    + ProcessHandle.current().pid() + &quot;-&quot; + UUID.randomUUID().toString().substring(0, 8);</span>
+<span class="fc" id="L112">            ensureLogStream();</span>
+
+<span class="fc" id="L114">            running = true;</span>
+<span class="fc" id="L115">            shippingThread = new Thread(this::shipLoop, &quot;cloudwatch-log-shipper&quot;);</span>
+<span class="fc" id="L116">            shippingThread.setDaemon(true);</span>
+<span class="fc" id="L117">            shippingThread.start();</span>
+<span class="fc" id="L118">            super.start();</span>
+<span class="nc" id="L119">        } catch (RuntimeException exception) {</span>
+<span class="nc" id="L120">            addError(&quot;Unable to start CloudWatch logging appender&quot;, exception);</span>
+<span class="nc" id="L121">            cleanup();</span>
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">    }</span>
+
+    @Override
+    protected void append(ILoggingEvent event) {
+<span class="pc bpc" id="L127" title="2 of 4 branches missed.">        if (!running || encoder == null) {</span>
+<span class="nc" id="L128">            return;</span>
+        }
+        try {
+<span class="fc" id="L131">            byte[] encodedBytes = encoder.encode(event);</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">            if (encodedBytes.length &gt; MAX_EVENT_BYTES) {</span>
+<span class="nc" id="L133">                droppedEvents.incrementAndGet();</span>
+<span class="nc" id="L134">                addWarn(&quot;Dropping a log event larger than the CloudWatch per-event limit&quot;);</span>
+<span class="nc" id="L135">                return;</span>
+            }
+<span class="fc" id="L137">            String encoded = new String(encodedBytes, StandardCharsets.UTF_8).trim();</span>
+<span class="fc" id="L138">            synchronized (enqueueLock) {</span>
+<span class="fc" id="L139">                long timestamp = Math.max(Math.max(0, event.getTimeStamp()), lastTimestamp);</span>
+<span class="fc" id="L140">                lastTimestamp = timestamp;</span>
+<span class="fc" id="L141">                InputLogEvent entry = InputLogEvent.builder()</span>
+<span class="fc" id="L142">                        .timestamp(timestamp)</span>
+<span class="fc" id="L143">                        .message(encoded)</span>
+<span class="fc" id="L144">                        .build();</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">                if (!queue.offer(entry)) {</span>
+<span class="nc" id="L146">                    droppedEvents.incrementAndGet();</span>
+                }
+<span class="fc" id="L148">            }</span>
+<span class="nc" id="L149">        } catch (RuntimeException exception) {</span>
+<span class="nc" id="L150">            addWarn(&quot;Unable to encode a log event for CloudWatch&quot;, exception);</span>
+<span class="fc" id="L151">        }</span>
+<span class="fc" id="L152">    }</span>
+
+    private void shipLoop() {
+<span class="fc" id="L155">        List&lt;InputLogEvent&gt; batch = new ArrayList&lt;&gt;(MAX_BATCH_EVENTS);</span>
+<span class="pc bpc" id="L156" title="3 of 4 branches missed.">        while (running || !queue.isEmpty()) {</span>
+            try {
+<span class="fc" id="L158">                InputLogEvent first = queue.poll(flushIntervalMillis, TimeUnit.MILLISECONDS);</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">                if (first == null) {</span>
+<span class="fc" id="L160">                    continue;</span>
+                }
+<span class="fc" id="L162">                batch.add(first);</span>
+<span class="fc" id="L163">                queue.drainTo(batch, MAX_BATCH_EVENTS - 1);</span>
+
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">                if (!batch.isEmpty()) {</span>
+<span class="fc" id="L166">                    putLogEvents(batch);</span>
+<span class="fc" id="L167">                    batch.clear();</span>
+                }
+<span class="fc" id="L169">            } catch (InterruptedException exception) {</span>
+<span class="fc" id="L170">                Thread.currentThread().interrupt();</span>
+<span class="fc" id="L171">                drainRemaining(batch);</span>
+<span class="fc" id="L172">                return;</span>
+<span class="nc" id="L173">            } catch (RuntimeException exception) {</span>
+<span class="nc" id="L174">                addError(&quot;Unable to ship a batch of log events to CloudWatch&quot;, exception);</span>
+<span class="nc" id="L175">                batch.clear();</span>
+<span class="pc" id="L176">            }</span>
+        }
+<span class="nc" id="L178">        drainRemaining(batch);</span>
+<span class="nc" id="L179">    }</span>
+
+    private void drainRemaining(List&lt;InputLogEvent&gt; batch) {
+        InputLogEvent entry;
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">        while ((entry = queue.poll()) != null) {</span>
+<span class="nc" id="L184">            batch.add(entry);</span>
+        }
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        if (!batch.isEmpty()) {</span>
+            try {
+<span class="nc" id="L188">                putLogEvents(batch);</span>
+<span class="nc" id="L189">            } catch (RuntimeException exception) {</span>
+<span class="nc" id="L190">                addError(&quot;Unable to ship the final CloudWatch log batch&quot;, exception);</span>
+<span class="nc" id="L191">            }</span>
+        }
+<span class="fc" id="L193">    }</span>
+
+    private void putLogEvents(List&lt;InputLogEvent&gt; batch) {
+<span class="fc" id="L196">        List&lt;InputLogEvent&gt; ordered = batch.stream()</span>
+<span class="fc" id="L197">                .sorted(java.util.Comparator.comparingLong(InputLogEvent::timestamp))</span>
+<span class="fc" id="L198">                .toList();</span>
+<span class="fc" id="L199">        List&lt;InputLogEvent&gt; chunk = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L200">        int chunkBytes = 0;</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        for (InputLogEvent event : ordered) {</span>
+<span class="fc" id="L202">            int eventBytes = event.message().getBytes(StandardCharsets.UTF_8).length;</span>
+<span class="pc bpc" id="L203" title="1 of 4 branches missed.">            if (!chunk.isEmpty() &amp;&amp; chunkBytes + eventBytes &gt; MAX_BATCH_BYTES) {</span>
+<span class="nc" id="L204">                sendChunk(chunk);</span>
+<span class="nc" id="L205">                chunk.clear();</span>
+<span class="nc" id="L206">                chunkBytes = 0;</span>
+            }
+<span class="fc" id="L208">            chunk.add(event);</span>
+<span class="fc" id="L209">            chunkBytes += eventBytes;</span>
+<span class="fc" id="L210">        }</span>
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">        if (!chunk.isEmpty()) {</span>
+<span class="fc" id="L212">            sendChunk(chunk);</span>
+        }
+<span class="fc" id="L214">    }</span>
+
+    private void sendChunk(List&lt;InputLogEvent&gt; chunk) {
+<span class="fc" id="L217">        client.putLogEvents(PutLogEventsRequest.builder()</span>
+<span class="fc" id="L218">                .logGroupName(logGroup)</span>
+<span class="fc" id="L219">                .logStreamName(logStreamName)</span>
+<span class="fc" id="L220">                .logEvents(List.copyOf(chunk))</span>
+<span class="fc" id="L221">                .build());</span>
+<span class="fc" id="L222">    }</span>
+
+    private void ensureLogGroup() {
+        try {
+<span class="fc" id="L226">            client.createLogGroup(CreateLogGroupRequest.builder().logGroupName(logGroup).build());</span>
+<span class="fc" id="L227">        } catch (ResourceAlreadyExistsException ignored) {</span>
+            // The log group is normally created by Terraform. Reusing it is expected.
+<span class="fc" id="L229">        }</span>
+<span class="fc" id="L230">    }</span>
+
+    private void ensureLogStream() {
+        try {
+<span class="fc" id="L234">            client.createLogStream(CreateLogStreamRequest.builder()</span>
+<span class="fc" id="L235">                    .logGroupName(logGroup)</span>
+<span class="fc" id="L236">                    .logStreamName(logStreamName)</span>
+<span class="fc" id="L237">                    .build());</span>
+<span class="nc" id="L238">        } catch (ResourceAlreadyExistsException ignored) {</span>
+            // A UUID makes collisions unlikely; tolerate a retried startup anyway.
+<span class="fc" id="L240">        }</span>
+<span class="fc" id="L241">    }</span>
+
+    private static String hostname() {
+        try {
+<span class="fc" id="L245">            return InetAddress.getLocalHost().getHostName();</span>
+<span class="nc" id="L246">        } catch (Exception ignored) {</span>
+<span class="nc" id="L247">            return &quot;unknown-host&quot;;</span>
+        }
+    }
+
+    private static String trimSlashes(String value) {
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">        if (!StringUtils.hasText(value)) {</span>
+<span class="nc" id="L253">            return &quot;fraud-detection&quot;;</span>
+        }
+<span class="fc" id="L255">        return value.strip().replaceAll(&quot;^/+&quot;, &quot;&quot;).replaceAll(&quot;/+$&quot;, &quot;&quot;);</span>
+    }
+
+    /**
+     * Allows tests to inject a client. Logback itself uses the no-argument
+     * constructor and the configured region and endpoint.
+     */
+    void setClient(CloudWatchLogsClient client) {
+<span class="fc" id="L263">        this.client = client;</span>
+<span class="fc" id="L264">    }</span>
+
+    @Override
+    public void stop() {
+<span class="fc" id="L268">        running = false;</span>
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">        if (shippingThread != null) {</span>
+<span class="fc" id="L270">            shippingThread.interrupt();</span>
+            try {
+<span class="fc" id="L272">                shippingThread.join(10_000);</span>
+<span class="nc" id="L273">            } catch (InterruptedException exception) {</span>
+<span class="nc" id="L274">                Thread.currentThread().interrupt();</span>
+<span class="fc" id="L275">            }</span>
+        }
+<span class="fc" id="L277">        super.stop();</span>
+<span class="fc" id="L278">        cleanup();</span>
+<span class="pc bpc" id="L279" title="1 of 2 branches missed.">        if (droppedEvents.get() &gt; 0) {</span>
+<span class="nc" id="L280">            addWarn(&quot;Dropped &quot; + droppedEvents.get() + &quot; log events because the CloudWatch queue was full&quot;);</span>
+        }
+<span class="fc" id="L282">    }</span>
+
+    private void cleanup() {
+<span class="pc bpc" id="L285" title="1 of 2 branches missed.">        if (client != null) {</span>
+            try {
+<span class="fc" id="L287">                client.close();</span>
+<span class="nc" id="L288">            } catch (SdkException ignored) {</span>
+                // Nothing useful can be done while the logging system is shutting down.
+<span class="fc" id="L290">            }</span>
+<span class="fc" id="L291">            client = null;</span>
+        }
+<span class="fc" id="L293">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

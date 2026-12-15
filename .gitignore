@@ -1,0 +1,37 @@
+# Build output
+target/
+**/target/
+*.log
+
+# Local toolchain and emulator state
+.tools/
+.local/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+
+# Generated or scratch artifacts
+rendered-chart.yaml
+*.hprof
+derby.log
+
+# Terraform state and local provider/module cache
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# IDE metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# OS and test scratch files
+*.tmp
+*.swp

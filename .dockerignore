@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+.tools
+.local
+**/target
+docs
+infra
+load
+scripts
+.gitignore
+.editorconfig
+*.md

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SqsTransactionPublisher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Service</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.ingestion</a> &gt; <span class="el_source">SqsTransactionPublisher.java</span></div><h1>SqsTransactionPublisher.java</h1><pre class="source lang-java linenums">package com.frauddetection.ingestion;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.frauddetection.config.FraudAwsProperties;
+import com.frauddetection.domain.model.Transaction;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.MessageAttributeValue;
+import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Component
+@ConditionalOnProperty(prefix = &quot;fraud.api&quot;, name = &quot;enabled&quot;, havingValue = &quot;true&quot;, matchIfMissing = true)
+public class SqsTransactionPublisher implements TransactionPublisher {
+
+    private final SqsClient sqsClient;
+    private final ObjectMapper objectMapper;
+    private final String queueUrl;
+    private final Clock clock;
+
+    public SqsTransactionPublisher(
+            SqsClient sqsClient,
+            ObjectMapper objectMapper,
+            FraudAwsProperties properties,
+<span class="fc" id="L33">            Clock clock) {</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (!StringUtils.hasText(properties.sqsQueueUrl())) {</span>
+<span class="fc" id="L35">            throw new IllegalStateException(</span>
+                    &quot;fraud.aws.sqs-queue-url must be configured when fraud.api.enabled is true&quot;);
+        }
+<span class="fc" id="L38">        this.sqsClient = sqsClient;</span>
+<span class="fc" id="L39">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L40">        this.queueUrl = properties.sqsQueueUrl();</span>
+<span class="fc" id="L41">        this.clock = clock;</span>
+<span class="fc" id="L42">    }</span>
+
+    @Override
+    public void publish(Transaction transaction, String traceId) {
+        try {
+<span class="fc" id="L47">            String body = objectMapper.writeValueAsString(transaction);</span>
+<span class="fc" id="L48">            Map&lt;String, MessageAttributeValue&gt; attributes = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L49">            attributes.put(&quot;traceId&quot;, stringAttribute(</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">                    StringUtils.hasText(traceId) ? traceId : &quot;unknown&quot;));</span>
+<span class="fc" id="L51">            attributes.put(&quot;transactionId&quot;, stringAttribute(transaction.transactionId()));</span>
+<span class="fc" id="L52">            attributes.put(&quot;enqueuedAt&quot;, stringAttribute(Instant.now(clock).toString()));</span>
+
+<span class="fc" id="L54">            sqsClient.sendMessage(SendMessageRequest.builder()</span>
+<span class="fc" id="L55">                    .queueUrl(queueUrl)</span>
+<span class="fc" id="L56">                    .messageBody(body)</span>
+<span class="fc" id="L57">                    .messageAttributes(attributes)</span>
+<span class="fc" id="L58">                    .build());</span>
+<span class="nc" id="L59">        } catch (JsonProcessingException exception) {</span>
+<span class="nc" id="L60">            throw new TransactionPublishException(&quot;Unable to serialize the transaction&quot;, exception);</span>
+<span class="fc" id="L61">        } catch (SdkException exception) {</span>
+<span class="fc" id="L62">            throw new TransactionPublishException(&quot;Unable to publish the transaction to SQS&quot;, exception);</span>
+<span class="fc" id="L63">        }</span>
+<span class="fc" id="L64">    }</span>
+
+    private static MessageAttributeValue stringAttribute(String value) {
+<span class="fc" id="L67">        return MessageAttributeValue.builder()</span>
+<span class="fc" id="L68">                .dataType(&quot;String&quot;)</span>
+<span class="fc" id="L69">                .stringValue(value)</span>
+<span class="fc" id="L70">                .build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

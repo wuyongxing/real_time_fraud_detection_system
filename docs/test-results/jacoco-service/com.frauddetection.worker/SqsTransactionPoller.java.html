@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SqsTransactionPoller.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Service</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.worker</a> &gt; <span class="el_source">SqsTransactionPoller.java</span></div><h1>SqsTransactionPoller.java</h1><pre class="source lang-java linenums">package com.frauddetection.worker;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.frauddetection.config.FraudAwsProperties;
+import com.frauddetection.config.FraudWorkerProperties;
+import com.frauddetection.domain.model.Transaction;
+import com.frauddetection.observability.FraudMetrics;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.Message;
+import software.amazon.awssdk.services.sqs.model.MessageAttributeValue;
+import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
+import software.amazon.awssdk.services.sqs.model.DeleteMessageRequest;
+
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Long-polls the transaction queue and processes messages one at a time.
+ *
+ * &lt;p&gt;A message is deleted only after the rule decision and, for fraudulent
+ * transactions, the SNS publication have completed. Any failure leaves the
+ * message for SQS redelivery; after the queue's configured receive count it is
+ * redriven to the dead-letter queue.&lt;/p&gt;
+ */
+@Component
+@ConditionalOnProperty(prefix = &quot;fraud.worker&quot;, name = &quot;enabled&quot;, havingValue = &quot;true&quot;)
+public class SqsTransactionPoller implements SmartLifecycle {
+
+<span class="fc" id="L40">    private static final Logger log = LoggerFactory.getLogger(SqsTransactionPoller.class);</span>
+    private static final long RECEIVE_BACKOFF_MILLIS = 5_000;
+
+    private final SqsClient sqsClient;
+    private final ObjectMapper objectMapper;
+    private final FraudDetectionService detectionService;
+    private final FraudWorkerProperties workerProperties;
+    private final FraudMetrics metrics;
+    private final String queueUrl;
+<span class="fc" id="L49">    private final AtomicBoolean running = new AtomicBoolean(false);</span>
+<span class="fc" id="L50">    private volatile List&lt;Thread&gt; pollerThreads = List.of();</span>
+
+    public SqsTransactionPoller(
+            SqsClient sqsClient,
+            ObjectMapper objectMapper,
+            FraudDetectionService detectionService,
+            FraudWorkerProperties workerProperties,
+            FraudAwsProperties awsProperties,
+<span class="fc" id="L58">            FraudMetrics metrics) {</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        if (!StringUtils.hasText(awsProperties.sqsQueueUrl())) {</span>
+<span class="nc" id="L60">            throw new IllegalStateException(</span>
+                    &quot;fraud.aws.sqs-queue-url must be configured when fraud.worker.enabled is true&quot;);
+        }
+<span class="fc" id="L63">        this.sqsClient = sqsClient;</span>
+<span class="fc" id="L64">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L65">        this.detectionService = detectionService;</span>
+<span class="fc" id="L66">        this.workerProperties = workerProperties;</span>
+<span class="fc" id="L67">        this.queueUrl = awsProperties.sqsQueueUrl();</span>
+<span class="fc" id="L68">        this.metrics = metrics;</span>
+<span class="fc" id="L69">    }</span>
+
+    @Override
+    public void start() {
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (!running.compareAndSet(false, true)) {</span>
+<span class="nc" id="L74">            return;</span>
+        }
+<span class="fc" id="L76">        List&lt;Thread&gt; threads = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (int index = 1; index &lt;= workerProperties.pollerThreads(); index++) {</span>
+<span class="fc" id="L78">            Thread thread = new Thread(this::pollLoop, &quot;sqs-transaction-poller-&quot; + index);</span>
+<span class="fc" id="L79">            thread.setDaemon(true);</span>
+<span class="fc" id="L80">            threads.add(thread);</span>
+        }
+<span class="fc" id="L82">        pollerThreads = List.copyOf(threads);</span>
+<span class="fc" id="L83">        pollerThreads.forEach(Thread::start);</span>
+<span class="fc" id="L84">    }</span>
+
+    @Override
+    public void stop() {
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (!running.compareAndSet(true, false)) {</span>
+<span class="nc" id="L89">            return;</span>
+        }
+<span class="fc" id="L91">        List&lt;Thread&gt; threads = pollerThreads;</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if (threads.isEmpty()) {</span>
+<span class="nc" id="L93">            return;</span>
+        }
+<span class="fc" id="L95">        long deadline = System.nanoTime() + workerProperties.shutdownTimeoutSeconds() * 1_000_000_000L;</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        for (Thread thread : threads) {</span>
+<span class="fc" id="L97">            long remainingMillis = (deadline - System.nanoTime()) / 1_000_000L;</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">            if (remainingMillis &lt;= 0) {</span>
+<span class="nc" id="L99">                break;</span>
+            }
+            try {
+<span class="nc" id="L102">                thread.join(remainingMillis);</span>
+<span class="nc" id="L103">            } catch (InterruptedException exception) {</span>
+<span class="nc" id="L104">                Thread.currentThread().interrupt();</span>
+<span class="nc" id="L105">                break;</span>
+<span class="nc" id="L106">            }</span>
+<span class="nc" id="L107">        }</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        for (Thread thread : threads) {</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">            if (thread.isAlive()) {</span>
+<span class="nc" id="L110">                log.warn(&quot;SQS poller thread {} did not stop within {} seconds; interrupting&quot;,</span>
+<span class="nc" id="L111">                        thread.getName(), workerProperties.shutdownTimeoutSeconds());</span>
+<span class="nc" id="L112">                thread.interrupt();</span>
+            }
+<span class="nc" id="L114">        }</span>
+<span class="nc" id="L115">    }</span>
+
+    @Override
+    public boolean isRunning() {
+<span class="fc" id="L119">        return running.get();</span>
+    }
+
+    @Override
+    public int getPhase() {
+<span class="fc" id="L124">        return SmartLifecycle.DEFAULT_PHASE;</span>
+    }
+
+    private void pollLoop() {
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">        while (running.get()) {</span>
+            try {
+<span class="fc" id="L130">                List&lt;Message&gt; messages = sqsClient.receiveMessage(ReceiveMessageRequest.builder()</span>
+<span class="fc" id="L131">                                .queueUrl(queueUrl)</span>
+<span class="fc" id="L132">                                .maxNumberOfMessages(workerProperties.maxMessages())</span>
+<span class="fc" id="L133">                                .waitTimeSeconds(workerProperties.waitTimeSeconds())</span>
+<span class="fc" id="L134">                                .messageAttributeNames(&quot;traceId&quot;, &quot;transactionId&quot;, &quot;enqueuedAt&quot;)</span>
+<span class="fc" id="L135">                                .build())</span>
+<span class="fc" id="L136">                        .messages();</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">                for (Message message : messages) {</span>
+<span class="fc" id="L138">                    processMessage(message);</span>
+<span class="fc" id="L139">                }</span>
+<span class="nc" id="L140">            } catch (RuntimeException exception) {</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">                if (running.get()) {</span>
+<span class="nc" id="L142">                    log.error(&quot;Unable to receive messages from SQS; retrying after backoff&quot;, exception);</span>
+<span class="nc" id="L143">                    sleepBeforeRetry();</span>
+                }
+<span class="pc" id="L145">            }</span>
+        }
+<span class="nc" id="L147">    }</span>
+
+    private void processMessage(Message message) {
+<span class="fc" id="L150">        String traceId = attribute(message, &quot;traceId&quot;);</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">        if (!StringUtils.hasText(traceId)) {</span>
+<span class="nc" id="L152">            traceId = UUID.randomUUID().toString();</span>
+        }
+<span class="fc" id="L154">        String transactionId = null;</span>
+<span class="fc" id="L155">        MDC.put(&quot;traceId&quot;, traceId);</span>
+<span class="fc" id="L156">        MDC.put(&quot;component&quot;, &quot;worker&quot;);</span>
+        try {
+<span class="fc" id="L158">            Transaction transaction = objectMapper.readValue(message.body(), Transaction.class);</span>
+<span class="fc" id="L159">            transactionId = transaction.transactionId();</span>
+<span class="fc" id="L160">            MDC.put(&quot;transactionId&quot;, transactionId);</span>
+
+<span class="fc" id="L162">            detectionService.process(transaction, traceId, enqueuedAt(message));</span>
+<span class="fc" id="L163">            deleteMessage(message);</span>
+<span class="nc" id="L164">        } catch (Exception exception) {</span>
+<span class="nc" id="L165">            metrics.processingFailed();</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">            if (transactionId != null) {</span>
+<span class="nc" id="L167">                MDC.put(&quot;transactionId&quot;, transactionId);</span>
+            }
+<span class="nc" id="L169">            MDC.put(&quot;event&quot;, &quot;MESSAGE_PROCESSING_FAILED&quot;);</span>
+<span class="nc" id="L170">            log.error(&quot;Unable to process an SQS message; the message will be retried or moved to the DLQ&quot;,</span>
+                    exception);
+        } finally {
+<span class="fc" id="L173">            clearMdc();</span>
+        }
+<span class="fc" id="L175">    }</span>
+
+    private void deleteMessage(Message message) {
+<span class="fc" id="L178">        sqsClient.deleteMessage(DeleteMessageRequest.builder()</span>
+<span class="fc" id="L179">                .queueUrl(queueUrl)</span>
+<span class="fc" id="L180">                .receiptHandle(message.receiptHandle())</span>
+<span class="fc" id="L181">                .build());</span>
+<span class="fc" id="L182">    }</span>
+
+    private Instant enqueuedAt(Message message) {
+<span class="fc" id="L185">        String value = attribute(message, &quot;enqueuedAt&quot;);</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        if (!StringUtils.hasText(value)) {</span>
+<span class="nc" id="L187">            return null;</span>
+        }
+        try {
+<span class="fc" id="L190">            return Instant.parse(value);</span>
+<span class="nc" id="L191">        } catch (DateTimeParseException exception) {</span>
+<span class="nc" id="L192">            log.warn(&quot;Ignoring an invalid enqueuedAt message attribute&quot;);</span>
+<span class="nc" id="L193">            return null;</span>
+        }
+    }
+
+    private static String attribute(Message message, String name) {
+<span class="fc" id="L198">        MessageAttributeValue value = message.messageAttributes().get(name);</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">        return value == null ? null : value.stringValue();</span>
+    }
+
+    private void sleepBeforeRetry() {
+        try {
+<span class="nc" id="L204">            Thread.sleep(RECEIVE_BACKOFF_MILLIS);</span>
+<span class="nc" id="L205">        } catch (InterruptedException exception) {</span>
+<span class="nc" id="L206">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L207">        }</span>
+<span class="nc" id="L208">    }</span>
+
+    private static void clearMdc() {
+<span class="fc" id="L211">        MDC.remove(&quot;traceId&quot;);</span>
+<span class="fc" id="L212">        MDC.remove(&quot;component&quot;);</span>
+<span class="fc" id="L213">        MDC.remove(&quot;transactionId&quot;);</span>
+<span class="fc" id="L214">        MDC.remove(&quot;event&quot;);</span>
+<span class="fc" id="L215">        MDC.remove(&quot;flagged&quot;);</span>
+<span class="fc" id="L216">        MDC.remove(&quot;ruleIds&quot;);</span>
+<span class="fc" id="L217">        MDC.remove(&quot;accountIdMasked&quot;);</span>
+<span class="fc" id="L218">        MDC.remove(&quot;amount&quot;);</span>
+<span class="fc" id="L219">        MDC.remove(&quot;currency&quot;);</span>
+<span class="fc" id="L220">        MDC.remove(&quot;merchantId&quot;);</span>
+<span class="fc" id="L221">        MDC.remove(&quot;detectedAt&quot;);</span>
+<span class="fc" id="L222">        MDC.remove(&quot;detectionLatencyMs&quot;);</span>
+<span class="fc" id="L223">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

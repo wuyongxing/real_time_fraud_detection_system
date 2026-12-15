@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "fraud-detection.configMapName" . }}
+  labels:
+    {{- include "fraud-detection.labels" . | nindent 4 }}
+data:
+  application.yml: |
+    fraud:
+      rules:
+        default-amount-threshold: {{ .Values.rules.defaultAmountThreshold }}
+        amount-thresholds: {{ .Values.rules.amountThresholds | toJson }}
+        suspicious-accounts: {{ .Values.rules.suspiciousAccounts | toJson }}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FraudWorkerProperties.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Service</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.config</a> &gt; <span class="el_source">FraudWorkerProperties.java</span></div><h1>FraudWorkerProperties.java</h1><pre class="source lang-java linenums">package com.frauddetection.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = &quot;fraud.worker&quot;)
+public record FraudWorkerProperties(
+        boolean enabled,
+        int pollerThreads,
+        int waitTimeSeconds,
+        int maxMessages,
+        int shutdownTimeoutSeconds) {
+
+<span class="fc" id="L13">    public FraudWorkerProperties {</span>
+<span class="pc bpc" id="L14" title="1 of 4 branches missed.">        if (pollerThreads &lt; 1 || pollerThreads &gt; 16) {</span>
+<span class="fc" id="L15">            throw new IllegalArgumentException(&quot;fraud.worker.poller-threads must be between 1 and 16&quot;);</span>
+        }
+<span class="pc bpc" id="L17" title="1 of 4 branches missed.">        if (waitTimeSeconds &lt; 0 || waitTimeSeconds &gt; 20) {</span>
+<span class="fc" id="L18">            throw new IllegalArgumentException(&quot;fraud.worker.wait-time-seconds must be between 0 and 20&quot;);</span>
+        }
+<span class="pc bpc" id="L20" title="1 of 4 branches missed.">        if (maxMessages &lt; 1 || maxMessages &gt; 10) {</span>
+<span class="fc" id="L21">            throw new IllegalArgumentException(&quot;fraud.worker.max-messages must be between 1 and 10&quot;);</span>
+        }
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (shutdownTimeoutSeconds &lt; 1) {</span>
+<span class="fc" id="L24">            throw new IllegalArgumentException(&quot;fraud.worker.shutdown-timeout-seconds must be positive&quot;);</span>
+        }
+<span class="fc" id="L26">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

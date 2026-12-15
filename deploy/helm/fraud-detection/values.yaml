@@ -1,0 +1,94 @@
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: fraud-detection
+  tag: ""
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+aws:
+  region: us-east-1
+  sqsQueueUrl: ""
+  snsTopicArn: ""
+  idempotencyTableName: ""
+  cloudWatchLogGroup: /fraud-detection/dev/app
+  cloudWatchLogStreamPrefix: fraud-detection
+
+serviceAccounts:
+  api:
+    name: fraud-api
+    roleArn: ""
+    annotations: {}
+  worker:
+    name: fraud-worker
+    roleArn: ""
+    annotations: {}
+
+rules:
+  defaultAmountThreshold: 10000
+  amountThresholds:
+    USD: 10000
+    EUR: 9000
+    GBP: 8000
+    CNY: 70000
+  suspiciousAccounts: []
+
+api:
+  replicas: 2
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: /actuator/prometheus
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  service:
+    type: ClusterIP
+    port: 80
+    annotations: {}
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 60
+  pdb:
+    enabled: true
+    minAvailable: 1
+  terminationGracePeriodSeconds: 30
+
+worker:
+  replicas: 2
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: /actuator/prometheus
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 60
+  pdb:
+    enabled: true
+    minAvailable: 1
+  terminationGracePeriodSeconds: 45
+  poller:
+    threads: 8
+    waitTimeSeconds: 20
+    maxMessages: 10
+    shutdownTimeoutSeconds: 35

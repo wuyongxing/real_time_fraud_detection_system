@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Transaction.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Domain</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.domain.model</a> &gt; <span class="el_source">Transaction.java</span></div><h1>Transaction.java</h1><pre class="source lang-java linenums">package com.frauddetection.domain.model;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.Objects;
+
+/**
+ * A financial transaction submitted for fraud evaluation.
+ *
+ * &lt;p&gt;The compact constructor enforces the invariants that must hold even when a
+ * transaction is loaded directly from a queue. API-level validation provides
+ * more specific messages for malformed client input.&lt;/p&gt;
+ */
+public record Transaction(
+        String transactionId,
+        String accountId,
+        BigDecimal amount,
+        String currency,
+        String merchantId,
+        String merchantCategory,
+        String countryCode,
+        Instant occurredAt) {
+
+    private static final int MAX_ID_LENGTH = 100;
+    private static final int MAX_TEXT_LENGTH = 100;
+
+<span class="fc" id="L28">    public Transaction {</span>
+<span class="fc" id="L29">        transactionId = requireText(transactionId, &quot;transactionId&quot;, MAX_ID_LENGTH);</span>
+<span class="fc" id="L30">        accountId = requireText(accountId, &quot;accountId&quot;, MAX_TEXT_LENGTH);</span>
+<span class="fc" id="L31">        amount = Objects.requireNonNull(amount, &quot;amount must not be null&quot;);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (amount.signum() &lt;= 0) {</span>
+<span class="fc" id="L33">            throw new IllegalArgumentException(&quot;amount must be greater than zero&quot;);</span>
+        }
+<span class="fc" id="L35">        currency = requireText(currency, &quot;currency&quot;, MAX_TEXT_LENGTH).toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (!currency.matches(&quot;[A-Z]{3}&quot;)) {</span>
+<span class="fc" id="L37">            throw new IllegalArgumentException(&quot;currency must be a three-letter ISO 4217 code&quot;);</span>
+        }
+<span class="fc" id="L39">        merchantId = requireText(merchantId, &quot;merchantId&quot;, MAX_TEXT_LENGTH);</span>
+<span class="fc" id="L40">        merchantCategory = requireText(merchantCategory, &quot;merchantCategory&quot;, MAX_TEXT_LENGTH);</span>
+<span class="fc" id="L41">        countryCode = requireText(countryCode, &quot;countryCode&quot;, MAX_TEXT_LENGTH).toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (!countryCode.matches(&quot;[A-Z]{2}&quot;)) {</span>
+<span class="fc" id="L43">            throw new IllegalArgumentException(&quot;countryCode must be a two-letter ISO 3166-1 alpha-2 code&quot;);</span>
+        }
+<span class="fc" id="L45">        occurredAt = Objects.requireNonNull(occurredAt, &quot;occurredAt must not be null&quot;);</span>
+<span class="fc" id="L46">    }</span>
+
+    private static String requireText(String value, String field, int maxLength) {
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">        if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L50">            throw new IllegalArgumentException(field + &quot; must not be blank&quot;);</span>
+        }
+<span class="fc" id="L52">        String trimmed = value.trim();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (trimmed.length() &gt; maxLength) {</span>
+<span class="fc" id="L54">            throw new IllegalArgumentException(field + &quot; must be at most &quot; + maxLength + &quot; characters&quot;);</span>
+        }
+<span class="fc" id="L56">        return trimmed;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

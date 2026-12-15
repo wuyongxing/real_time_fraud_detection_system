@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build, unit tests, integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install local AWS emulator dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run local stack provisioning, unit tests, integration tests, and coverage
+        run: ./scripts/run-integration-tests.sh
+
+      - name: Upload JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: |
+            fraud-domain/target/site/jacoco
+            fraud-service/target/site/jacoco
+          if-no-files-found: ignore
+
+      - name: Build container image
+        run: docker build -t fraud-detection:ci .
+
+  infrastructure:
+    name: Helm and Terraform static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+
+      - name: Check Terraform formatting
+        run: terraform -chdir=infra/terraform fmt -check -recursive
+
+      - name: Validate Terraform
+        run: |
+          terraform -chdir=infra/terraform init -backend=false
+          terraform -chdir=infra/terraform validate
+
+      - name: Lint Helm chart
+        run: helm lint deploy/helm/fraud-detection
+
+      - name: Render Helm chart
+        run: |
+          helm template fraud-detection deploy/helm/fraud-detection \
+            --set image.repository=example/fraud-detection \
+            --set aws.sqsQueueUrl=example-queue-url \
+            --set aws.snsTopicArn=example-topic-arn \
+            --set aws.idempotencyTableName=example-table \
+            > rendered-chart.yaml

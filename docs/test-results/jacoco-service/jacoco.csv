@@ -1,0 +1,27 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Fraud Service,com.frauddetection.api,TransactionController,0,25,0,0,0,7,0,2,0,2
+Fraud Service,com.frauddetection.api,ApiError,0,18,0,0,0,1,0,1,0,1
+Fraud Service,com.frauddetection.api,CorrelationIdFilter,0,41,1,3,0,12,1,4,0,3
+Fraud Service,com.frauddetection.api,TransactionRequest,0,47,0,0,0,2,0,2,0,2
+Fraud Service,com.frauddetection.api,ApiExceptionHandler,4,96,2,4,0,21,2,9,0,8
+Fraud Service,com.frauddetection.api,TransactionAcceptedResponse,0,12,0,0,0,1,0,1,0,1
+Fraud Service,com.frauddetection.logging,CloudWatchLogsAppender,87,403,20,26,35,122,19,24,0,20
+Fraud Service,com.frauddetection.config,FraudAwsProperties,0,29,0,2,0,3,0,2,0,1
+Fraud Service,com.frauddetection.config,FraudRulesProperties,0,40,0,0,0,13,0,7,0,7
+Fraud Service,com.frauddetection.config,AwsClientConfiguration,1,54,2,2,0,15,2,5,0,5
+Fraud Service,com.frauddetection.config,FraudWorkerProperties,0,58,3,11,0,10,3,5,0,1
+Fraud Service,com.frauddetection.config,RuleConfiguration,0,28,0,0,0,7,0,5,0,5
+Fraud Service,com.frauddetection.config,FraudAwsProperties.Idempotency,0,12,0,0,0,1,0,1,0,1
+Fraud Service,com.frauddetection.observability,FraudMetrics,4,140,0,2,2,55,1,11,1,10
+Fraud Service,com.frauddetection,FraudDetectionApplication,5,3,0,0,2,1,1,1,1,1
+Fraud Service,com.frauddetection.ingestion,TransactionIngestionService,0,62,0,0,0,20,0,3,0,3
+Fraud Service,com.frauddetection.ingestion,SqsTransactionPublisher,7,92,0,4,2,27,0,5,0,3
+Fraud Service,com.frauddetection.ingestion,TransactionPublishException,0,5,0,0,0,2,0,1,0,1
+Fraud Service,com.frauddetection.worker,DynamoDbProcessedTransactionStore,14,277,3,5,4,71,3,8,0,7
+Fraud Service,com.frauddetection.worker,ProcessingClaim,0,9,0,0,0,1,0,1,0,1
+Fraud Service,com.frauddetection.worker,FraudDetectionService,2,260,3,11,1,79,3,14,0,10
+Fraud Service,com.frauddetection.worker,SqsTransactionPoller,93,287,18,14,39,77,15,14,1,12
+Fraud Service,com.frauddetection.worker,ProcessingOutcome,0,21,0,0,0,4,0,1,0,1
+Fraud Service,com.frauddetection.alert,FraudAlert,0,39,0,0,0,1,0,1,0,1
+Fraud Service,com.frauddetection.alert,SnsFraudAlertPublisher,7,68,0,2,2,24,0,4,0,3
+Fraud Service,com.frauddetection.alert,AlertPublishException,0,5,0,0,0,2,0,1,0,1

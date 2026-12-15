@@ -1,0 +1,437 @@
+# Real-Time Fraud Detection System
+
+A Java service that validates financial transactions, evaluates explainable
+fraud rules, publishes alerts, and runs on AWS EKS with SQS, SNS, DynamoDB, and
+CloudWatch.
+
+The project implements the supplied [project brief](docs/requirements.md) using
+AWS resources. It includes a local development environment based on Moto for
+fast feedback, Terraform for AWS infrastructure, Helm for Kubernetes, and
+automated tests for the API, queue consumer, rule engine, alerting, and
+logging.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client[Client] -->|POST /api/v1/transactions| Service[Service: fraud-detection-api]
+    Service --> API[API pods]
+    API -->|SendMessage| SQS[SQS transactions]
+    SQS -->|long poll| Worker[Worker pods]
+    SQS -->|retry limit| DLQ[DLQ]
+    Worker --> Rules[Rule engine]
+    Worker -->|claim / finalize| DDB[(DynamoDB)]
+    Worker -->|FRAUD_ALERT| SNS[SNS alerts]
+    API -->|JSON logs| CW[(CloudWatch Logs)]
+    Worker -->|JSON logs| CW
+    CW --> Alarms[CloudWatch alarms]
+    Alarms --> SNS
+```
+
+The API and worker are separate Deployments from the same image. The API
+publishes validated transactions to SQS and returns `202 Accepted`; the worker
+long-polls the queue, evaluates rules, records the processing claim, and sends
+an alert when a transaction is flagged.
+
+See [docs/architecture.md](docs/architecture.md) for runtime, AWS, sequence,
+reliability, and security views, and [docs/adr/](docs/adr/) for the design
+decisions.
+
+## Repository Layout
+
+```text
+.
+├── fraud-domain/                 Pure Java transaction model and rule engine
+├── fraud-service/                Spring Boot API, worker, AWS adapters, tests
+├── deploy/helm/fraud-detection/  Kubernetes Helm chart
+├── infra/terraform/              AWS VPC, EKS, SQS, SNS, DynamoDB, IAM, ECR
+├── scripts/                      Local emulator, integration, deployment, tests
+├── load/                         k6 load test and verification guidance
+├── docs/                         Architecture, ADRs, runbook, test results
+├── Dockerfile
+├── pom.xml
+├── mvnw
+└── requirements-dev.txt
+```
+
+## Prerequisites
+
+Local development:
+
+- JDK 21 (the build targets Java 21)
+- Python 3.11 or newer
+- Git
+
+AWS deployment additionally requires:
+
+- An AWS account and credentials with permission to create the Terraform
+  resources
+- Terraform 1.9 or newer
+- AWS CLI v2
+- Docker
+- Helm 3
+- kubectl
+
+The Maven wrapper downloads Maven 3.9.11, so a system Maven installation is not
+required.
+
+## Quick Start with the Local AWS Emulator
+
+The local environment uses Moto instead of a real AWS account. It provisions
+SQS, SNS, DynamoDB, and CloudWatch Logs resources that match the service
+configuration.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+
+./scripts/local/demo.sh
+```
+
+`scripts/local/demo.sh` starts Moto, resets and provisions the local
+resources, builds the service, starts an API process and a worker process, and
+submits three transactions:
+
+1. a clean transaction;
+2. a transaction above the amount threshold;
+3. a transaction from the locally configured suspicious account.
+
+The script verifies the expected alerts, the DynamoDB idempotency records, and
+that both the API and worker log events for the same correlation IDs reached
+CloudWatch Logs. Local resources remain available for inspection after the
+script exits. Stop Moto with:
+
+```bash
+./scripts/local/moto-down.sh
+```
+
+The local emulator requires Maven dependencies to be downloadable. The first
+build can take several minutes.
+
+### Manual Local Run
+
+```bash
+./scripts/local-aws-up.sh
+source .local/env.sh
+
+# Terminal 1
+./scripts/local/start-api.sh
+
+# Terminal 2
+./scripts/local/start-worker.sh
+
+# Terminal 3, after both health endpoints are ready
+python scripts/local/demo.py
+```
+
+The API listens on port 8080. The worker also exposes actuator endpoints on
+port 8081 for local checks, even though only the API has a Kubernetes Service.
+
+Example request:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/transactions \
+  -H 'Content-Type: application/json' \
+  -H 'X-Correlation-ID: demo-trace-001' \
+  -d '{
+    "transactionId": "demo-2026-0001",
+    "accountId": "acct-demo-001",
+    "amount": 15000.00,
+    "currency": "USD",
+    "merchantId": "merchant-demo",
+    "merchantCategory": "electronics",
+    "countryCode": "US",
+    "occurredAt": "2026-01-15T10:15:30Z"
+  }'
+```
+
+## API
+
+### Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/transactions` | Validate and enqueue a transaction |
+| `GET` | `/actuator/health` | Liveness and readiness health groups |
+| `GET` | `/actuator/health/liveness` | Kubernetes liveness probe |
+| `GET` | `/actuator/health/readiness` | Kubernetes readiness probe |
+| `GET` | `/actuator/prometheus` | Prometheus-format application metrics |
+
+The API returns `202 Accepted` for a queued transaction, `400 Bad Request` for
+validation errors, and `503 Service Unavailable` if the queue rejects the
+message.
+
+### Rules
+
+| Rule ID | Configuration | Match condition |
+|---|---|---|
+| `AMOUNT_THRESHOLD` | `fraud.rules.amount-thresholds.<CURRENCY>` and a default threshold | Amount is strictly greater than the threshold for the transaction currency |
+| `SUSPICIOUS_ACCOUNT` | `fraud.rules.suspicious-accounts` | Account ID matches the list after trimming and lowercasing |
+
+Rules are configured in `fraud-domain` as pure Java classes and exposed through
+Spring properties. In Kubernetes, the Helm chart renders them into a ConfigMap
+mounted at `/etc/fraud/rules/application.yml`. Each fraud alert includes the
+matching rule IDs and reasons.
+
+### Configuration
+
+| Environment variable | Default | Purpose |
+|---|---|---|
+| `API_ENABLED` | `true` | Enable the HTTP ingestion component |
+| `WORKER_ENABLED` | `false` | Enable the SQS polling component |
+| `AWS_REGION` | `us-east-1` | AWS region for SDK clients and logs |
+| `AWS_ENDPOINT_URL` | empty | Optional endpoint override for local emulators |
+| `SQS_QUEUE_URL` | empty | Transaction queue URL; required by the active role |
+| `SNS_TOPIC_ARN` | empty | Fraud alert topic; required by the worker |
+| `IDEMPOTENCY_TABLE_NAME` | empty | DynamoDB table; required by the worker |
+| `IDEMPOTENCY_LEASE_SECONDS` | `20` | Claim lease; keep below the 30-second SQS visibility timeout |
+| `IDEMPOTENCY_RETENTION_DAYS` | `7` | Completed-item TTL |
+| `CLOUDWATCH_LOG_GROUP` | empty | Log group; empty disables CloudWatch shipping |
+| `CLOUDWATCH_LOG_STREAM_PREFIX` | `fraud-detection` | Log stream prefix |
+| `WORKER_WAIT_TIME_SECONDS` | `20` | SQS long-poll wait |
+| `WORKER_MAX_MESSAGES` | `10` | Maximum SQS batch size |
+| `WORKER_POLLER_THREADS` | `8` | Concurrent SQS poller loops per worker pod |
+| `WORKER_SHUTDOWN_TIMEOUT_SECONDS` | `30` | Worker drain timeout |
+| `DEFAULT_AMOUNT_THRESHOLD` | `10000` | Default amount threshold |
+| `USD_AMOUNT_THRESHOLD` / `EUR_AMOUNT_THRESHOLD` / `GBP_AMOUNT_THRESHOLD` / `CNY_AMOUNT_THRESHOLD` | `10000` / `9000` / `8000` / `70000` | Currency-specific amount thresholds |
+
+The suspicious-account list is bound from `fraud.rules.suspicious-accounts`.
+In Kubernetes, set it through the Helm value `rules.suspiciousAccounts`.
+
+## Tests
+
+Run unit tests:
+
+```bash
+./mvnw -B -ntp test
+```
+
+Run unit tests and generate JaCoCo coverage reports:
+
+```bash
+./mvnw -B -ntp verify
+```
+
+Run the full integration suite against the local AWS emulator:
+
+```bash
+./scripts/run-integration-tests.sh
+```
+
+The integration suite starts the API and the worker in one Spring context,
+submits transactions over HTTP, and verifies:
+
+- queue publication and consumption;
+- amount-based fraud detection;
+- clean-transaction handling;
+- SNS-to-SQS alert delivery;
+- DynamoDB claim, duplicate, completion, and release behavior;
+- CloudWatch Logs delivery and correlation between API and worker events.
+
+See [docs/test-plan.md](docs/test-plan.md) for the complete test strategy and
+[docs/test-results/README.md](docs/test-results/README.md) for measured results, coverage
+reports, and performance and resilience evidence.
+
+Run the local worker crash/restart exercise:
+
+```bash
+./scripts/resilience/local-worker-restart.sh
+```
+
+It force-stops the worker during a transaction burst, restarts it, and verifies
+that every transaction is processed and every expected alert is delivered.
+
+Run a local functional load baseline:
+
+```bash
+./scripts/local/load-test.sh
+```
+
+The defaults send 300 transactions at up to 25 TPS. Adjust `LOAD_RATE`,
+`LOAD_TRANSACTIONS`, and `LOAD_FRAUD_RATIO` to tune the run. The local result
+is a regression baseline, not a production throughput result.
+
+### Verification Snapshot
+
+Local verification completed on 2026-12-15:
+
+- 50 unit tests and 3 integration tests passed;
+- 88.0% total line coverage and 68.1% total branch coverage;
+- the local demo produced exactly the expected clean and fraud outcomes;
+- a forced worker crash and restart during a 100-transaction burst produced
+  zero lost transactions, zero duplicate alerts, and an empty DLQ;
+- a 500-transaction local burst at up to 100 TPS passed the API p95 (70.8 ms)
+  and local detection p95 (1,990 ms) targets.
+
+The Amazon EKS runtime and node-failure exercise have not been executed here
+because this environment has no AWS credentials. The Terraform, Helm, deploy,
+and fault-injection automation is ready; see
+[the cloud verification plan](docs/test-results/README.md#amazon-eks-verification).
+
+## AWS Deployment
+
+The Terraform configuration creates:
+
+- a two-AZ VPC with private node subnets and NAT gateways;
+- an EKS cluster and managed node group;
+- an ECR repository;
+- an SQS transaction queue and a dead-letter queue;
+- an SNS fraud alert topic with optional email subscription;
+- a DynamoDB processed-transaction table with TTL;
+- a CloudWatch log group, fraud alert metric filter, and alarms;
+- separate IRSA roles for the API and worker service accounts.
+
+The Helm chart creates:
+
+- API and worker Deployments and ServiceAccounts;
+- an API Service;
+- an HPA and a PodDisruptionBudget for each Deployment;
+- the rules ConfigMap;
+- health probes, resource limits, topology spread, and hardened pod security
+  settings.
+
+### 1. Provision AWS Resources
+
+```bash
+cd infra/terraform
+cp terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars: set aws_region, alert_email, and your network settings.
+terraform init
+terraform apply
+```
+
+Confirm the optional SNS email subscription if `alert_email` is set. Restrict
+`cluster_endpoint_public_access_cidrs` before using the cluster for anything
+other than a short-lived demo.
+
+### 2. Build, Push, and Deploy
+
+The deployment script needs Terraform outputs, so run it after `terraform
+apply`:
+
+```bash
+./scripts/deploy-aws.sh
+```
+
+The script:
+
+1. logs in to ECR;
+2. builds the image for `linux/amd64` and pushes it with a git-based tag;
+3. updates the kubeconfig;
+4. installs `metrics-server` for HPA;
+5. installs or upgrades the Helm chart with IRSA role ARNs and AWS resource
+   values;
+6. waits for the rollout and prints the Kubernetes resources.
+
+To run Terraform apply as part of the same command:
+
+```bash
+RUN_TERRAFORM_APPLY=true ./scripts/deploy-aws.sh
+```
+
+The optional `alert_email` subscription is created by Terraform but must be
+confirmed by the recipient.
+
+### 3. Access the API
+
+The chart exposes a `ClusterIP` Service by default. Use a port-forward for a
+demo:
+
+```bash
+kubectl -n fraud-detection port-forward svc/fraud-detection-api 8080:80
+```
+
+In another terminal:
+
+```bash
+curl -i -X POST http://127.0.0.1:8080/api/v1/transactions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "transactionId": "aws-demo-001",
+    "accountId": "acct-demo-001",
+    "amount": 15000.00,
+    "currency": "USD",
+    "merchantId": "merchant-demo",
+    "merchantCategory": "electronics",
+    "countryCode": "US",
+    "occurredAt": "2026-01-15T10:15:30Z"
+  }'
+```
+
+Production exposure should use a private ingress or internal load balancer
+with authentication and network controls. The chart intentionally leaves that
+choice to the deployment environment.
+
+### 4. Inspect Logs and Alerts
+
+The CloudWatch log group is `/fraud-detection/<environment>/app` by default. A
+Logs Insights query for fraud alerts:
+
+```sql
+fields @timestamp, event, transactionId, traceId, ruleIds, accountIdMasked, amount, currency
+| filter event = "FRAUD_ALERT"
+| sort @timestamp desc
+| limit 50
+```
+
+The Terraform module creates:
+
+- `<project>-<environment>-fraud-alert-detected`: an alarm on the
+  `FRAUD_ALERT` log metric filter;
+- `<project>-<environment>-dlq-not-empty`: an alarm when the dead-letter queue
+  has visible messages.
+
+Both alarms publish to the SNS topic.
+
+### 5. Teardown
+
+```bash
+helm uninstall fraud-detection -n fraud-detection
+helm uninstall metrics-server -n kube-system
+terraform -chdir=infra/terraform destroy
+```
+
+The ECR repository is configured with `force_delete` so the destroy can remove
+it together with the pushed images. Review the Terraform plan before
+destroying resources.
+
+## Reliability and Operations
+
+- SQS visibility timeout is 30 seconds; the worker uses 20-second long polling.
+- Messages move to the DLQ after five receives.
+- Duplicate deliveries are suppressed with a conditional DynamoDB claim that
+  has a lease, a claim token, and a TTL. The 20-second claim lease is shorter
+  than the 30-second visibility timeout so a crash-redelivered message becomes
+  claimable again.
+- Pods run with separate IRSA roles, a read-only root filesystem, no privilege
+  escalation, dropped capabilities, and a RuntimeDefault seccomp profile.
+- The worker stops polling on graceful shutdown and finishes the message it is
+  processing before exiting.
+- HPA scales on CPU. `metrics-server` is installed by the deployment script.
+
+See [docs/runbook.md](docs/runbook.md) for alert triage, DLQ replay, log
+queries, threshold changes, and failure-injection procedures.
+
+## Documentation
+
+- [Project brief](docs/requirements.md)
+- [Architecture](docs/architecture.md)
+- [Architecture decision records](docs/adr/)
+- [Test plan](docs/test-plan.md)
+- [Test results and evidence](docs/test-results/README.md)
+- [Operations runbook](docs/runbook.md)
+- [Requirements traceability](docs/requirements-traceability.md)
+
+## Current Limitations
+
+- The application is rule-based; it does not include a model-training or
+  model-serving pipeline.
+- The system is at-least-once. A crash after SNS accepts an alert but before
+  the DynamoDB finalization can produce a duplicate alert; consumers should
+  treat `transactionId` as the deduplication key.
+- The API Service is not publicly exposed by default.
+- The local environment verifies AWS API behavior with Moto. A real AWS
+  deployment and the node-failure exercise require an AWS account and
+  credentials; the repository includes the Terraform, Helm, and scripts needed
+  for that run.

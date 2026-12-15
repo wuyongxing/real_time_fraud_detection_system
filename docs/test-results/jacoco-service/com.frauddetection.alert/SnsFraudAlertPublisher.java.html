@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SnsFraudAlertPublisher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Service</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.alert</a> &gt; <span class="el_source">SnsFraudAlertPublisher.java</span></div><h1>SnsFraudAlertPublisher.java</h1><pre class="source lang-java linenums">package com.frauddetection.alert;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.frauddetection.config.FraudAwsProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.sns.SnsClient;
+import software.amazon.awssdk.services.sns.model.MessageAttributeValue;
+import software.amazon.awssdk.services.sns.model.PublishRequest;
+
+import java.util.Map;
+
+@Component
+@ConditionalOnProperty(prefix = &quot;fraud.worker&quot;, name = &quot;enabled&quot;, havingValue = &quot;true&quot;)
+public class SnsFraudAlertPublisher implements FraudAlertPublisher {
+
+    private static final String SUBJECT = &quot;Fraud alert detected&quot;;
+
+    private final SnsClient snsClient;
+    private final ObjectMapper objectMapper;
+    private final String topicArn;
+
+    public SnsFraudAlertPublisher(
+            SnsClient snsClient,
+            ObjectMapper objectMapper,
+<span class="fc" id="L29">            FraudAwsProperties properties) {</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (!StringUtils.hasText(properties.snsTopicArn())) {</span>
+<span class="fc" id="L31">            throw new IllegalStateException(</span>
+                    &quot;fraud.aws.sns-topic-arn must be configured when fraud.worker.enabled is true&quot;);
+        }
+<span class="fc" id="L34">        this.snsClient = snsClient;</span>
+<span class="fc" id="L35">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L36">        this.topicArn = properties.snsTopicArn();</span>
+<span class="fc" id="L37">    }</span>
+
+    @Override
+    public void publish(FraudAlert alert) {
+        try {
+<span class="fc" id="L42">            String message = objectMapper.writeValueAsString(alert);</span>
+<span class="fc" id="L43">            snsClient.publish(PublishRequest.builder()</span>
+<span class="fc" id="L44">                    .topicArn(topicArn)</span>
+<span class="fc" id="L45">                    .subject(SUBJECT)</span>
+<span class="fc" id="L46">                    .message(message)</span>
+<span class="fc" id="L47">                    .messageAttributes(Map.of(</span>
+<span class="fc" id="L48">                            &quot;event&quot;, stringAttribute(alert.event()),</span>
+<span class="fc" id="L49">                            &quot;transactionId&quot;, stringAttribute(alert.transactionId())))</span>
+<span class="fc" id="L50">                    .build());</span>
+<span class="nc" id="L51">        } catch (JsonProcessingException exception) {</span>
+<span class="nc" id="L52">            throw new AlertPublishException(&quot;Unable to serialize the fraud alert&quot;, exception);</span>
+<span class="fc" id="L53">        } catch (SdkException exception) {</span>
+<span class="fc" id="L54">            throw new AlertPublishException(&quot;Unable to publish the fraud alert to SNS&quot;, exception);</span>
+<span class="fc" id="L55">        }</span>
+<span class="fc" id="L56">    }</span>
+
+    private static MessageAttributeValue stringAttribute(String value) {
+<span class="fc" id="L59">        return MessageAttributeValue.builder()</span>
+<span class="fc" id="L60">                .dataType(&quot;String&quot;)</span>
+<span class="fc" id="L61">                .stringValue(value)</span>
+<span class="fc" id="L62">                .build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

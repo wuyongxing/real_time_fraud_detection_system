@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AmountThresholdRule.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><a href="../index.html" class="el_report">Fraud Domain</a> &gt; <a href="index.source.html" class="el_package">com.frauddetection.domain.rule</a> &gt; <span class="el_source">AmountThresholdRule.java</span></div><h1>AmountThresholdRule.java</h1><pre class="source lang-java linenums">package com.frauddetection.domain.rule;
+
+import com.frauddetection.domain.model.Transaction;
+
+import java.math.BigDecimal;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.TreeMap;
+
+/**
+ * Flags transactions whose amount is strictly greater than a configured
+ * threshold. A default threshold applies to currencies without an override.
+ */
+public final class AmountThresholdRule implements FraudRule {
+
+    public static final String RULE_ID = &quot;AMOUNT_THRESHOLD&quot;;
+
+    private final Map&lt;String, BigDecimal&gt; thresholds;
+    private final BigDecimal defaultThreshold;
+
+<span class="fc" id="L23">    public AmountThresholdRule(Map&lt;String, BigDecimal&gt; thresholds, BigDecimal defaultThreshold) {</span>
+<span class="fc" id="L24">        this.defaultThreshold = requirePositive(defaultThreshold, &quot;defaultThreshold&quot;);</span>
+<span class="fc" id="L25">        Objects.requireNonNull(thresholds, &quot;thresholds must not be null&quot;);</span>
+
+<span class="fc" id="L27">        Map&lt;String, BigDecimal&gt; normalized = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L28">        thresholds.forEach((currency, threshold) -&gt; {</span>
+<span class="pc bpc" id="L29" title="1 of 4 branches missed.">            if (currency == null || !currency.matches(&quot;[A-Za-z]{3}&quot;)) {</span>
+<span class="fc" id="L30">                throw new IllegalArgumentException(&quot;currency threshold keys must be three-letter codes&quot;);</span>
+            }
+<span class="fc" id="L32">            normalized.put(currency.toUpperCase(Locale.ROOT), requirePositive(threshold, &quot;threshold for &quot; + currency));</span>
+<span class="fc" id="L33">        });</span>
+<span class="fc" id="L34">        this.thresholds = Map.copyOf(normalized);</span>
+<span class="fc" id="L35">    }</span>
+
+    @Override
+    public String id() {
+<span class="nc" id="L39">        return RULE_ID;</span>
+    }
+
+    @Override
+    public Optional&lt;RuleHit&gt; evaluate(Transaction transaction) {
+<span class="fc" id="L44">        BigDecimal threshold = thresholds.getOrDefault(transaction.currency(), defaultThreshold);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (transaction.amount().compareTo(threshold) &gt; 0) {</span>
+<span class="fc" id="L46">            return Optional.of(new RuleHit(</span>
+                    RULE_ID,
+<span class="fc" id="L48">                    &quot;Amount &quot; + transaction.amount().toPlainString() + &quot; &quot; + transaction.currency()</span>
+<span class="fc" id="L49">                            + &quot; exceeds the threshold of &quot; + threshold.toPlainString() + &quot; &quot; + transaction.currency()));</span>
+        }
+<span class="fc" id="L51">        return Optional.empty();</span>
+    }
+
+    private static BigDecimal requirePositive(BigDecimal value, String field) {
+<span class="fc" id="L55">        Objects.requireNonNull(value, field + &quot; must not be null&quot;);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (value.signum() &lt;= 0) {</span>
+<span class="fc" id="L57">            throw new IllegalArgumentException(field + &quot; must be greater than zero&quot;);</span>
+        }
+<span class="fc" id="L59">        return value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

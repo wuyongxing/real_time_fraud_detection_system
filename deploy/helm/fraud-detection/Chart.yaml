@@ -1,0 +1,7 @@
+apiVersion: v2
+name: fraud-detection
+description: Rule-based real-time fraud detection service for AWS
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.27.0-0"

@@ -1,0 +1,14 @@
+aws_region       = "us-east-1"
+project_name     = "fraud-detection"
+environment      = "dev"
+cluster_version  = "1.31"
+node_instance_type = "t3.medium"
+
+# Two NAT gateways are the default for availability. Set this to true to reduce cost.
+single_nat_gateway = false
+
+# Optional: receive CloudWatch alarm notifications by email.
+alert_email = ""
+
+# Restrict the public EKS API endpoint to your office or VPN ranges.
+cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]

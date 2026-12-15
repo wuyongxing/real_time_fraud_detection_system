@@ -1,0 +1,61 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: fraud-detection
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: fraud-detection
+
+fraud:
+  api:
+    enabled: ${API_ENABLED:true}
+  worker:
+    enabled: ${WORKER_ENABLED:false}
+    poller-threads: ${WORKER_POLLER_THREADS:8}
+    wait-time-seconds: ${WORKER_WAIT_TIME_SECONDS:20}
+    max-messages: ${WORKER_MAX_MESSAGES:10}
+    shutdown-timeout-seconds: ${WORKER_SHUTDOWN_TIMEOUT_SECONDS:30}
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    endpoint-override: ${AWS_ENDPOINT_URL:}
+    sqs-queue-url: ${SQS_QUEUE_URL:}
+    sns-topic-arn: ${SNS_TOPIC_ARN:}
+    idempotency:
+      table-name: ${IDEMPOTENCY_TABLE_NAME:}
+      lease-seconds: ${IDEMPOTENCY_LEASE_SECONDS:20}
+      retention-days: ${IDEMPOTENCY_RETENTION_DAYS:7}
+  rules:
+    default-amount-threshold: ${DEFAULT_AMOUNT_THRESHOLD:10000}
+    amount-thresholds:
+      USD: ${USD_AMOUNT_THRESHOLD:10000}
+      EUR: ${EUR_AMOUNT_THRESHOLD:9000}
+      GBP: ${GBP_AMOUNT_THRESHOLD:8000}
+      CNY: ${CNY_AMOUNT_THRESHOLD:70000}
+    suspicious-accounts: []
+
+logging:
+  cloudwatch:
+    log-group: ${CLOUDWATCH_LOG_GROUP:}
+    stream-prefix: ${CLOUDWATCH_LOG_STREAM_PREFIX:fraud-detection}
+    region: ${AWS_REGION:us-east-1}
+    endpoint-override: ${AWS_ENDPOINT_URL:}
+    flush-interval-millis: ${CLOUDWATCH_FLUSH_INTERVAL_MILLIS:1000}
+  level:
+    root: INFO
+    com.frauddetection: INFO

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty scope="context" name="cloudWatchLogGroup"
+                    source="logging.cloudwatch.log-group" defaultValue=""/>
+    <springProperty scope="context" name="cloudWatchStreamPrefix"
+                    source="logging.cloudwatch.stream-prefix" defaultValue="fraud-detection"/>
+    <springProperty scope="context" name="cloudWatchRegion"
+                    source="logging.cloudwatch.region" defaultValue="us-east-1"/>
+    <springProperty scope="context" name="cloudWatchEndpointOverride"
+                    source="logging.cloudwatch.endpoint-override" defaultValue=""/>
+    <springProperty scope="context" name="cloudWatchFlushIntervalMillis"
+                    source="logging.cloudwatch.flush-interval-millis" defaultValue="1000"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeContext>false</includeContext>
+            <customFields>{"service":"fraud-detection"}</customFields>
+        </encoder>
+    </appender>
+
+    <appender name="CLOUDWATCH" class="com.frauddetection.logging.CloudWatchLogsAppender">
+        <logGroup>${cloudWatchLogGroup}</logGroup>
+        <logStreamPrefix>${cloudWatchStreamPrefix}</logStreamPrefix>
+        <region>${cloudWatchRegion}</region>
+        <endpointOverride>${cloudWatchEndpointOverride}</endpointOverride>
+        <flushIntervalMillis>${cloudWatchFlushIntervalMillis}</flushIntervalMillis>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeContext>false</includeContext>
+            <customFields>{"service":"fraud-detection"}</customFields>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="CLOUDWATCH"/>
+    </root>
+</configuration>
