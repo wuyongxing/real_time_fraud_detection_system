@@ -527,7 +527,6 @@ queries, threshold changes, and failure-injection procedures.
 
 - [Project brief](docs/requirements.md)
 - [Architecture](docs/architecture.md)
-- [Architecture decision records](docs/adr/)
 - [Test plan](docs/test-plan.md)
 - [Test results and evidence](docs/test-results/README.md)
 - [Operations runbook](docs/runbook.md)
