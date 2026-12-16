@@ -13,6 +13,47 @@ Run the commands in this runbook from the repository root.
 - The Python packages in `requirements-dev.txt` (`moto`, `boto3`, Flask, and
   Flask-CORS), installed in a virtual environment
 
+Install the tools with the official installers or the operating-system examples
+below. The commands are examples; use the package mirror or installer that
+matches your environment.
+
+macOS with Homebrew:
+
+```bash
+brew install openjdk@21 python@3.12 git
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
+export PATH="$JAVA_HOME/bin:$PATH"
+```
+
+Ubuntu or Debian:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y openjdk-21-jdk python3 python3-venv git
+```
+
+Windows PowerShell:
+
+```powershell
+winget install EclipseAdoptium.Temurin.21.JDK
+winget install Python.Python.3.12
+winget install Git.Git
+```
+
+If a distribution does not provide JDK 21, install it from the
+[Adoptium Temurin 21 downloads](https://adoptium.net/temurin/releases/?version=21).
+Python and Git installers are available from [python.org](https://www.python.org/downloads/)
+and [git-scm.com](https://git-scm.com/downloads). On Windows, use `py -3` in
+place of `python3` in the commands below.
+
+Verify the installation:
+
+```bash
+java -version
+python3 --version
+git --version
+```
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -39,6 +80,21 @@ The deployment, failure-injection, and teardown sections additionally assume:
   Docker, `scripts/deploy-aws.sh` uses the Jib Maven plugin;
 - k6 only when running the k6 scenario from a workstation; see
   [load/README.md](../load/README.md) for the in-cluster Job alternative.
+
+Use the official installers for these tools, or Homebrew on macOS:
+
+```bash
+brew install terraform awscli helm kubectl k6
+```
+
+Official installation guides:
+
+- [Terraform](https://developer.hashicorp.com/terraform/install)
+- [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+- [Helm](https://helm.sh/docs/intro/install/)
+- [kubectl](https://kubernetes.io/docs/tasks/tools/)
+- [Docker](https://docs.docker.com/get-docker/) (optional)
+- [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (optional)
 
 Configure the credential profile and Region as described in
 [AWS Deployment](../README.md#aws-deployment). Keep the profile Region,
