@@ -1,0 +1,11 @@
+{
+  "status": "Complete",
+  "query": "fields detectionLatencyMs\n| filter transactionId like /^aws-k6-/\n| filter event = \"TRANSACTION_PROCESSED\" or event = \"FRAUD_ALERT\"\n| stats count() as decisions, pct(detectionLatencyMs, 95) as detectionP95, pct(detectionLatencyMs, 99) as detectionP99\n",
+  "rows": [
+    {
+      "decisions": "59824",
+      "detectionP95": "62.987",
+      "detectionP99": "87.9494"
+    }
+  ]
+}

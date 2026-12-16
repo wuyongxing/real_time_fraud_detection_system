@@ -1,0 +1,26 @@
+Terminating node ip-10-20-2-35.ap-southeast-2.compute.internal (i-0a4198db3c42fd41c) in region ap-southeast-2.
+{
+    "TerminatingInstances": [
+        {
+            "InstanceId": "i-0a4198db3c42fd41c",
+            "CurrentState": {
+                "Code": 32,
+                "Name": "shutting-down"
+            },
+            "PreviousState": {
+                "Code": 16,
+                "Name": "running"
+            }
+        }
+    ]
+}
+Waiting for the managed node group to replace the node and for the worker replicas to recover.
+Worker capacity recovered: 2 running worker pods, 1 Ready nodes.
+NAME                                      READY   STATUS    RESTARTS   AGE     IP            NODE                                             NOMINATED NODE   READINESS GATES
+fraud-detection-api-5cb555d446-4r85v      1/1     Running   0          28m     10.20.1.95    ip-10-20-1-107.ap-southeast-2.compute.internal   <none>           <none>
+fraud-detection-api-5cb555d446-wwsh4      0/1     Error     0          28m     10.20.2.10    ip-10-20-2-35.ap-southeast-2.compute.internal    <none>           <none>
+fraud-detection-api-5cb555d446-xlkg8      0/1     Running   0          4s      10.20.1.246   ip-10-20-1-107.ap-southeast-2.compute.internal   <none>           <none>
+fraud-detection-worker-846f6697d4-6zph7   0/1     Error     0          5m13s   10.20.2.6     ip-10-20-2-35.ap-southeast-2.compute.internal    <none>           <none>
+fraud-detection-worker-846f6697d4-v4qrv   0/1     Running   0          3s      10.20.1.241   ip-10-20-1-107.ap-southeast-2.compute.internal   <none>           <none>
+fraud-detection-worker-846f6697d4-zwlzb   1/1     Running   0          28m     10.20.1.122   ip-10-20-1-107.ap-southeast-2.compute.internal   <none>           <none>
+fraud-k6-node-fcq5k                       1/1     Running   0          17s     10.20.1.126   ip-10-20-1-107.ap-southeast-2.compute.internal   <none>           <none>

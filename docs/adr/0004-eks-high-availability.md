@@ -29,3 +29,8 @@ and two IRSA roles.
   ScaledObject creates an HPA.
 - PodDisruptionBudgets protect voluntary disruptions only. Node loss is handled
   by replica count, zone spread, and EKS node replacement.
+- Implementation note from the 2026-12-16 AWS run: the Terraform node group has
+  a fixed desired size and no cluster autoscaler. HPA scales pods only, so some
+  pods remained pending during the 100 TPS test. EKS replaced a terminated
+  node, but Kubernetes did not automatically rebalance existing pods onto the
+  replacement node.

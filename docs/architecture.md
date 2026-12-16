@@ -191,14 +191,18 @@ for an at-least-once queue with an external notification side effect.
 ## High Availability
 
 - Two API and two worker replicas by default.
-- Pods spread across availability zones and hosts using topology spread
-  constraints.
+- Pods use best-effort topology spread constraints (`ScheduleAnyway`) across
+  availability zones and hosts.
 - Rolling updates surge one pod and make zero pods unavailable at a time.
 - PodDisruptionBudgets keep at least one replica available during voluntary
   disruptions.
 - Readiness, liveness, and startup probes use Spring Boot health groups.
 - HPA objects scale API and worker Deployments on CPU utilization. The
   `metrics-server` prerequisite is installed by `scripts/deploy-aws.sh`.
+- The managed node group has a fixed desired size and no cluster autoscaler.
+  HPA scale-out can therefore create pods that remain pending when nodes are
+  full. After node replacement, existing pods are not automatically rebalanced
+  onto the new node.
 - The worker stops accepting new messages on SIGTERM, finishes the current
   message, and deletes it before exiting.
 - Managed SQS, DynamoDB, SNS, and CloudWatch remove single-broker state from
@@ -236,6 +240,9 @@ scrape annotations to both workloads.
 - Pods use separate IRSA roles for the API and worker. The API can send to the
   transaction queue and write logs; the worker can consume messages, publish
   alerts, update the idempotency table, and write logs.
+- The service declares the AWS STS SDK module so the SDK default credentials
+  chain can use the IRSA web-identity token instead of falling back to the node
+  instance role.
 - No AWS access keys are stored in Kubernetes manifests or images.
 - Containers run as UID 10001 with a read-only root filesystem, no privilege
   escalation, all capabilities dropped, and a RuntimeDefault seccomp profile.

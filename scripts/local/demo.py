@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Submit a small, deterministic set of transactions to a running local stack.
+"""Submit a small, deterministic set of transactions to a running stack.
 
-The script expects both the API process and the worker process to be running,
-and the environment from `.local/env.sh` to be loaded. It verifies the two
-configured rules, the idempotency table, and the SNS to SQS alert path.
+The script expects both the API process and the worker process to be running.
+It defaults to the local Moto environment when AWS_ENDPOINT_URL is set. It can
+also verify a deployed AWS stack when the endpoint is omitted and the real
+resource values are supplied. It verifies the two configured rules, the
+idempotency table, and the SNS to SQS alert path.
 """
 
 from __future__ import annotations
@@ -30,12 +32,22 @@ def required_env(name: str) -> str:
 def main() -> None:
     base_url = os.environ.get("API_BASE_URL", "http://127.0.0.1:8080")
     region = required_env("AWS_REGION")
-    endpoint_url = required_env("AWS_ENDPOINT_URL")
+    endpoint_url = os.environ.get("AWS_ENDPOINT_URL") or None
     table_name = required_env("IDEMPOTENCY_TABLE_NAME")
-    alert_queue_url = required_env("LOCAL_ALERT_QUEUE_URL")
+    alert_queue_url = (
+        os.environ.get("ALERT_QUEUE_URL")
+        or os.environ.get("LOCAL_ALERT_QUEUE_URL")
+        or ""
+    )
+    if not alert_queue_url:
+        raise SystemExit(
+            "Missing environment variable ALERT_QUEUE_URL or LOCAL_ALERT_QUEUE_URL"
+        )
     log_group = required_env("CLOUDWATCH_LOG_GROUP")
 
-    kwargs = {"region_name": region, "endpoint_url": endpoint_url}
+    kwargs = {"region_name": region}
+    if endpoint_url:
+        kwargs["endpoint_url"] = endpoint_url
     dynamodb = boto3.client("dynamodb", **kwargs)
     sqs = boto3.client("sqs", **kwargs)
     logs = boto3.client("logs", **kwargs)
@@ -172,12 +184,13 @@ def parse_alert(body: str) -> dict | None:
         return None
     if envelope.get("Type") == "Notification":
         try:
-            return json.loads(envelope.get("Message", "{}"))
+            alert = json.loads(envelope.get("Message", "{}"))
         except json.JSONDecodeError:
             return None
+        return alert if alert.get("transactionId") else None
     if envelope.get("Type") == "SubscriptionConfirmation":
         return None
-    return envelope
+    return envelope if envelope.get("transactionId") else None
 
 
 def await_cloudwatch_events(logs, log_group: str, traces: dict[str, str], timeout_seconds: int) -> None:

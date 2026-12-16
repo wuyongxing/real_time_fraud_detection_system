@@ -1,0 +1,14 @@
+Sending 500 transactions at up to 100.0 TPS (run 400f8e6e)
+
+Load result:
+  HTTP accepted:             500
+  HTTP failed:               0
+  API latency p50/p95/p99:   1433.6/1937.1/2172.4 ms
+  Processed:                 500/500
+  Detection latency p50/p95/p99: 52.0/144.0/315.0 ms
+  Fraud alerts:              50 (expected 50)
+  Missing/unexpected/dupes:  0/0/0
+  DLQ messages:              0
+  API p95 target:            False
+  Detection p95 target:      True
+  Result file:               /Users/leiyutian/Desktop/dsh/.local/aws-load.json

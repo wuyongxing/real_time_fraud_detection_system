@@ -1,0 +1,5 @@
+{
+  "status": "Complete",
+  "query": "fields @timestamp, event, level, message, transactionId\n| filter level = \"ERROR\"\n| sort @timestamp desc\n| limit 50\n",
+  "rows": []
+}

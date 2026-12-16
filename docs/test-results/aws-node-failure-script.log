@@ -1,0 +1,26 @@
+Terminating node ip-10-20-1-107.ap-southeast-2.compute.internal (i-0603357c5a5a17d2e) in region ap-southeast-2.
+{
+    "TerminatingInstances": [
+        {
+            "InstanceId": "i-0603357c5a5a17d2e",
+            "CurrentState": {
+                "Code": 32,
+                "Name": "shutting-down"
+            },
+            "PreviousState": {
+                "Code": 16,
+                "Name": "running"
+            }
+        }
+    ]
+}
+Waiting for the managed node group to replace the node and for the worker replicas to recover.
+Node replacement complete: 2 running worker pods, 2 Ready nodes.
+NAME                                      READY   STATUS    RESTARTS   AGE     IP            NODE                                            NOMINATED NODE   READINESS GATES
+fraud-detection-api-5cb555d446-72lw4      1/1     Running   0          2m11s   10.20.2.166   ip-10-20-2-50.ap-southeast-2.compute.internal   <none>           <none>
+fraud-detection-api-5cb555d446-85vrn      1/1     Running   0          2m11s   10.20.2.15    ip-10-20-2-50.ap-southeast-2.compute.internal   <none>           <none>
+fraud-detection-worker-846f6697d4-gvzp2   1/1     Running   0          119s    10.20.2.115   ip-10-20-2-50.ap-southeast-2.compute.internal   <none>           <none>
+fraud-detection-worker-846f6697d4-wrx5v   1/1     Running   0          119s    10.20.2.10    ip-10-20-2-50.ap-southeast-2.compute.internal   <none>           <none>
+NAME                                             STATUS   ROLES    AGE     VERSION               INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                        KERNEL-VERSION                            CONTAINER-RUNTIME
+ip-10-20-1-250.ap-southeast-2.compute.internal   Ready    <none>   25s     v1.36.7-eks-ea69a9e   10.20.1.250   <none>        Amazon Linux 2023.12.20261209   6.18.65-133.194.amzn2023.x86_64 (amd64)   containerd://2.3.7+unknown
+ip-10-20-2-50.ap-southeast-2.compute.internal    Ready    <none>   4m31s   v1.36.7-eks-ea69a9e   10.20.2.50    <none>        Amazon Linux 2023.12.20261209   6.18.65-133.194.amzn2023.x86_64 (amd64)   containerd://2.3.7+unknown

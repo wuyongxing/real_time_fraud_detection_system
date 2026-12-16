@@ -145,7 +145,9 @@ CONFIRM_NODE_FAILURE=YES AWS_REGION=us-east-1 \
 Run this only in a non-production cluster. Expected result: the managed node
 group replaces the node, pods recover across the remaining availability zone
 and the new node, and transactions queued during the disruption are processed
-after recovery.
+after recovery. The script waits for both worker capacity and a replacement
+Ready node. Existing pods are not automatically rebalanced onto the replacement
+node; inspect placement after recovery.
 
 ### Poison Message / DLQ
 
@@ -168,6 +170,10 @@ Measure end-to-end latency from CloudWatch log events that carry
 `detectionLatencyMs`. Record HPA replica counts and pod distribution during
 the run. The local Moto environment is used for correctness and functional
 load checks, not as a production throughput benchmark.
+
+Measure API latency with k6 running inside EKS. A port-forward measurement
+includes the workstation-to-cluster network path and is suitable for functional
+checks only; see [load/README.md](../load/README.md) for the in-cluster Job.
 
 ### Local Functional Load Baseline
 

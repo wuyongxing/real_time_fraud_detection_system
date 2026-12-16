@@ -1,0 +1,29 @@
+Moto is already listening on http://127.0.0.1:5000
+Local AWS resources:
+  SQS queue:        http://127.0.0.1:5000/123456789012/fraud-transactions-local
+  SQS DLQ:          http://127.0.0.1:5000/123456789012/fraud-transactions-local-dlq
+  SNS topic:        arn:aws:sns:us-east-1:123456789012:fraud-alerts-local
+  Alert queue:      http://127.0.0.1:5000/123456789012/fraud-alerts-local-subscriber
+  DynamoDB table:   fraud-processed-transactions-local
+  CloudWatch group: /fraud-detection/local/app
+Environment file:   /Users/leiyutian/Desktop/dsh/.local/env.sh
+
+Local AWS resources are ready.
+Load them into the current shell with:
+  source .local/env.sh
+Submitting demo transactions with run id 4d538f71
+  POST normal                 -> 202
+  POST high-amount            -> 202
+  POST suspicious-account     -> 202
+
+Detection result:
+  normal                 flagged=False transactionId=demo-4d538f71-normal
+  high-amount            flagged=True transactionId=demo-4d538f71-amount
+  suspicious-account     flagged=True transactionId=demo-4d538f71-account
+
+Fraud alerts:
+  demo-4d538f71-account rules=[{'ruleId': 'SUSPICIOUS_ACCOUNT', 'reason': 'Account is present in the suspicious-account list'}] amount=80.0 USD account=****-001
+  demo-4d538f71-amount rules=[{'ruleId': 'AMOUNT_THRESHOLD', 'reason': 'Amount 15000.00 USD exceeds the threshold of 10000 USD'}] amount=15000.0 USD account=****ount
+
+CloudWatch log group /fraud-detection/local/app contains API and worker events for all demo trace IDs.
+Demo verification passed.

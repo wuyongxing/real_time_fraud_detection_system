@@ -8,7 +8,10 @@ module "eks" {
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
 
-  enable_irsa                              = true
+  enable_irsa = true
+  # Keep the post-destroy KMS residual short for this demo; the module default
+  # is 30 days, and AWS KMS enforces a minimum pending window of 7 days.
+  kms_key_deletion_window_in_days          = 7
   cluster_endpoint_public_access           = true
   cluster_endpoint_private_access          = true
   cluster_endpoint_public_access_cidrs     = var.cluster_endpoint_public_access_cidrs

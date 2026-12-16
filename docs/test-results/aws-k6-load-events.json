@@ -1,0 +1,14 @@
+{
+  "status": "Complete",
+  "query": "fields event\n| filter transactionId like /^aws-k6-/\n| filter event = \"TRANSACTION_PROCESSED\" or event = \"FRAUD_ALERT\"\n| stats count() as decisions by event\n",
+  "rows": [
+    {
+      "event": "TRANSACTION_PROCESSED",
+      "decisions": "54108"
+    },
+    {
+      "event": "FRAUD_ALERT",
+      "decisions": "5892"
+    }
+  ]
+}

@@ -1,0 +1,355 @@
+=== 2026-12-16T04:37:14Z ===
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 8%/60%   2         10        2          21m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 3%/60%   2         10        4          21m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:37:47Z ===
+NAME                     REFERENCE                           TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 152%/60%   2         10        4          21m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 121%/60%   2         10        3          21m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 0/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 0/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 0/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:38:21Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 81%/60%   2         10        6          22m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 85%/60%   2         10        7          22m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:38:56Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 46%/60%   2         10        8          23m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 50%/60%   2         10        7          23m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:39:33Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 54%/60%   2         10        8          23m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 34%/60%   2         10        7          23m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:40:09Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 46%/60%   2         10        8          24m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 33%/60%   2         10        7          24m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:40:48Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 32%/60%   2         10        8          24m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 33%/60%   2         10        7          24m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:41:21Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 33%/60%   2         10        8          25m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 34%/60%   2         10        7          25m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:41:54Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 29%/60%   2         10        8          25m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 24%/60%   2         10        7          25m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:42:29Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 24%/60%   2         10        8          26m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 27%/60%   2         10        7          26m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:43:04Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 23%/60%   2         10        8          27m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 22%/60%   2         10        7          27m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:43:39Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 25%/60%   2         10        8          27m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 24%/60%   2         10        7          27m
+fraud-detection-api-5cb555d446-44qzz 0/1 Pending <none>
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-bvmq6 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-mqkkm 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-qlgmh 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-wbxs8 0/1 Pending <none>
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:44:13Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 21%/60%   2         10        8          28m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 24%/60%   2         10        3          28m
+fraud-detection-api-5cb555d446-44qzz 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-99cpv 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-r4df9 0/1 Pending <none>
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:44:51Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 21%/60%   2         10        6          28m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 27%/60%   2         10        3          28m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-847fm 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:45:26Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 24%/60%   2         10        5          29m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 28%/60%   2         10        3          29m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:46:03Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 32%/60%   2         10        4          30m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 27%/60%   2         10        3          30m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-9svwn 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-z46c2 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:46:37Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 24%/60%   2         10        4          30m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 29%/60%   2         10        2          30m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:47:11Z ===
+NAME                     REFERENCE                           TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 23%/60%   2         10        3          31m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 42%/60%   2         10        2          31m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 0/1 Completed ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:47:45Z ===
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 5%/60%   2         10        3          31m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 1%/60%   2         10        2          31m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 0/1 Completed ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:48:19Z ===
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 0%/60%   2         10        3          32m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 1%/60%   2         10        2          32m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 0/1 Completed ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:48:52Z ===
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 0%/60%   2         10        3          32m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 1%/60%   2         10        2          32m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-k6-load-q6wl9 0/1 Completed ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:49:26Z ===
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 0%/60%   2         10        3          33m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 1%/60%   2         10        2          33m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:50:03Z ===
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 0%/60%   2         10        3          34m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 1%/60%   2         10        2          34m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+=== 2026-12-16T04:50:35Z ===
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-api      Deployment/fraud-detection-api      cpu: 6%/60%   2         10        3          34m
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 4%/60%   2         10        2          34m
+fraud-detection-api-5cb555d446-4r85v 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-6vwzt 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal
+fraud-detection-api-5cb555d446-wwsh4 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-kpx5z 1/1 Running ip-10-20-2-35.ap-southeast-2.compute.internal
+fraud-detection-worker-846f6697d4-zwlzb 1/1 Running ip-10-20-1-107.ap-southeast-2.compute.internal

@@ -68,7 +68,8 @@ AWS deployment additionally requires:
   resources
 - Terraform 1.9 or newer
 - AWS CLI v2
-- Docker
+- Docker (optional; the deployment script falls back to Jib when Docker is
+  unavailable)
 - Helm 3
 - kubectl
 
@@ -266,10 +267,24 @@ Local verification completed on 2026-12-15:
 - a 500-transaction local burst at up to 100 TPS passed the API p95 (70.8 ms)
   and local detection p95 (1,990 ms) targets.
 
-The Amazon EKS runtime and node-failure exercise have not been executed here
-because this environment has no AWS credentials. The Terraform, Helm, deploy,
-and fault-injection automation is ready; see
-[the cloud verification plan](docs/test-results/README.md#amazon-eks-verification).
+AWS verification completed on 2026-12-16 in AWS Global `ap-southeast-2` on EKS
+1.36 with two `c7i-flex.large` nodes:
+
+- the smoke test accepted and processed three transactions, delivered the two
+  expected fraud alerts, and produced correlated API and worker logs;
+- the 10-minute in-cluster k6 run at 100 TPS returned 202 for 60,000 of 60,001
+  requests, with API p95 18.79 ms; all 60,000 accepted transactions were
+  processed and the DLQ stayed empty;
+- deleting a worker pod during a 2,000-transaction burst lost no transactions
+  and produced no duplicate alerts; terminating a worker node was recovered by
+  the managed node group;
+- HPA scaled API and worker replicas during the load test, while the fixed
+  two-node group left some scaled pods pending.
+- all Terraform-managed resources were destroyed after testing; only the EKS
+  cluster KMS key remains in the AWS minimum 7-day pending-deletion window.
+
+See [the AWS verification results](docs/test-results/README.md#amazon-eks-verification)
+for the measurements, evidence links, and caveats.
 
 ## AWS Deployment
 
@@ -355,6 +370,25 @@ versions, and service quotas can differ by Region. This guide targets AWS
 Global; AWS China is a separate account and partition with different endpoint
 domains and needs additional adaptation.
 
+### Free Tier instance eligibility
+
+Some Free Tier accounts restrict EC2 launches to instance types that carry the
+`free-tier-eligible` attribute. If the managed node group cannot launch its
+configured type, list eligible types in the target Region and select an
+x86_64 type:
+
+```bash
+aws ec2 describe-instance-types \
+  --filters Name=free-tier-eligible,Values=true \
+  --query 'InstanceTypes[].{Type:InstanceType,VCpus:VCpuInfo.DefaultVCpus,MemoryMiB:MemoryInfo.SizeInMiB,Arch:ProcessorInfo.SupportedArchitectures}'
+```
+
+The verification run used `c7i-flex.large` in `ap-southeast-2` because it is
+free-tier-eligible there. Other accounts or Regions may permit a different
+type; set `node_instance_type` accordingly. The chart and managed node group
+currently use a Linux x86_64 image, so avoid arm64-only instance types unless
+you also switch the image and AMI architecture.
+
 ### 1. Provision AWS Resources
 
 ```bash
@@ -387,6 +421,14 @@ The script:
 5. installs or upgrades the Helm chart with IRSA role ARNs and AWS resource
    values;
 6. waits for the rollout and prints the Kubernetes resources.
+
+If Docker is unavailable, the script uses the Jib Maven plugin to build and push
+the same `linux/amd64` image. Set `BUILD_WITH_JIB=true` to force the Jib path
+even when Docker is installed.
+
+To supply additional chart values for a test run, set `HELM_VALUES_FILE` to a
+values file. For example, the cloud verification can enable a suspicious
+account while leaving the chart defaults unchanged.
 
 To run Terraform apply as part of the same command:
 
@@ -470,9 +512,13 @@ destroying resources.
   claimable again.
 - Pods run with separate IRSA roles, a read-only root filesystem, no privilege
   escalation, dropped capabilities, and a RuntimeDefault seccomp profile.
+- The service declares the AWS STS SDK module, so the default credentials chain
+  uses the IRSA web-identity token instead of falling back to the node role.
 - The worker stops polling on graceful shutdown and finishes the message it is
   processing before exiting.
 - HPA scales on CPU. `metrics-server` is installed by the deployment script.
+  The managed node group is fixed at its desired size and has no cluster
+  autoscaler, so HPA can create pods that remain pending when nodes are full.
 
 See [docs/runbook.md](docs/runbook.md) for alert triage, DLQ replay, log
 queries, threshold changes, and failure-injection procedures.
@@ -495,7 +541,14 @@ queries, threshold changes, and failure-injection procedures.
   the DynamoDB finalization can produce a duplicate alert; consumers should
   treat `transactionId` as the deduplication key.
 - The API Service is not publicly exposed by default.
-- The local environment verifies AWS API behavior with Moto. A real AWS
-  deployment and the node-failure exercise require an AWS account and
-  credentials; the repository includes the Terraform, Helm, and scripts needed
-  for that run.
+- The Terraform node group has a fixed desired size of two nodes and no cluster
+  autoscaler. HPA scales pods only; during scale-out some pods remained pending.
+  After node replacement, Kubernetes did not rebalance existing pods onto the
+  new node. Add Cluster Autoscaler or Karpenter for capacity-aware scaling.
+- The CloudWatch Logs shipper is asynchronous; buffered log events can be lost
+  when a pod is abruptly terminated. Node-failure testing produced transient
+  SQS redelivery failures caused by `UnknownHostException` during node
+  shutdown; SQS retries handled them and the DLQ stayed empty.
+- AWS verification was performed on AWS Global in `ap-southeast-2`. AWS China
+  uses a separate partition and endpoint domain and was not tested. Free Plan
+  accounts may require a free-tier-eligible EC2 instance type.

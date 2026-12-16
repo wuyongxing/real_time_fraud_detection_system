@@ -28,6 +28,7 @@ fi
 
 PROVIDER_ID="$(kubectl get node "$NODE_NAME" -o jsonpath='{.spec.providerID}')"
 INSTANCE_ID="${PROVIDER_ID##*/}"
+ORIGINAL_NODE_NAME="$NODE_NAME"
 
 if [[ -z "$INSTANCE_ID" || "$INSTANCE_ID" != i-* ]]; then
   echo "Could not extract an EC2 instance ID from provider ID '${PROVIDER_ID}'." >&2
@@ -45,9 +46,12 @@ while (( SECONDS < DEADLINE )); do
     -l "app.kubernetes.io/instance=${RELEASE},app.kubernetes.io/component=worker" \
     --field-selector=status.phase=Running \
     --no-headers 2>/dev/null | wc -l | tr -d ' ')"
-  if (( READY_WORKERS >= 2 )); then
-    echo "Worker capacity recovered: ${READY_WORKERS} running worker pods, ${READY_NODES} Ready nodes."
+  ORIGINAL_NODE_READY="$(kubectl get node "$ORIGINAL_NODE_NAME" \
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
+  if (( READY_WORKERS >= 2 && READY_NODES >= 2 )) && [[ "$ORIGINAL_NODE_READY" != "True" ]]; then
+    echo "Node replacement complete: ${READY_WORKERS} running worker pods, ${READY_NODES} Ready nodes."
     kubectl -n "$NAMESPACE" get pods -o wide
+    kubectl get nodes -o wide
     exit 0
   fi
   sleep 5

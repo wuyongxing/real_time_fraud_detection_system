@@ -1,0 +1,108 @@
+{
+  "verificationDateUtc": "2026-12-16",
+  "awsPartition": "aws",
+  "awsRegion": "ap-southeast-2",
+  "cluster": "fraud-detection-dev",
+  "kubernetesVersion": "1.36.7-eks-ea69a9e",
+  "nodeGroup": {
+    "instanceType": "c7i-flex.large",
+    "desiredNodes": 2,
+    "availabilityZones": 2,
+    "natGateways": 2
+  },
+  "image": {
+    "builder": "Jib 3.5.4",
+    "tag": "aws-e2e-20261216b"
+  },
+  "smoke": {
+    "transactions": 3,
+    "accepted": 3,
+    "processed": 3,
+    "expectedFraudAlerts": 2,
+    "receivedFraudAlerts": 2,
+    "rules": ["AMOUNT_THRESHOLD", "SUSPICIOUS_ACCOUNT"],
+    "cloudWatchTraces": 3,
+    "dlqMessages": 0,
+    "result": "passed"
+  },
+  "correctness500ThroughPortForward": {
+    "transactions": 500,
+    "accepted": 500,
+    "processed": 500,
+    "expectedFraudAlerts": 50,
+    "receivedFraudAlerts": 50,
+    "missingAlerts": 0,
+    "unexpectedAlerts": 0,
+    "duplicateAlerts": 0,
+    "detectionP95Ms": 144,
+    "apiP95MsThroughPortForward": 1937.1,
+    "dlqMessages": 0,
+    "note": "Client-side API latency is not the SLO measurement because the request path included a long-distance kubectl port-forward."
+  },
+  "k6Load": {
+    "rateTps": 100,
+    "durationSeconds": 600,
+    "requests": 60001,
+    "http202": 60000,
+    "failedRequests": 1,
+    "apiP95Ms": 18.79,
+    "apiP90Ms": 14.19,
+    "apiMaxMs": 1250,
+    "accepted": 60000,
+    "processedVerifiedInDynamoDb": 60000,
+    "fraudAlertEvents": 5892,
+    "detectionP95MsApprox": 62,
+    "detectionP99MsApprox": 88,
+    "dlqMessages": 0,
+    "hpaPeakDesiredReplicas": {"api": 8, "worker": 7},
+    "hpaPeakRunningReplicas": {"api": 6, "worker": 4},
+    "hpaPeakPendingReplicas": {"api": 2, "worker": 3},
+    "hpaAfterCooldown": {"api": 2, "worker": 2},
+    "note": "The 60,601 aws-k6- DynamoDB rows include 601 transactions from the separate 30-second k6 smoke. CloudWatch Logs Insights counts varied by a few hundred while ingestion settled; processed counts were confirmed from DynamoDB."
+  },
+  "podFailure": {
+    "transactions": 2000,
+    "accepted": 2000,
+    "processed": 2000,
+    "expectedFraudAlerts": 200,
+    "receivedFraudAlerts": 200,
+    "missingAlerts": 0,
+    "unexpectedAlerts": 0,
+    "duplicateAlerts": 0,
+    "detectionP95Ms": 102,
+    "dlqMessages": 0,
+    "workerPodReplaced": true,
+    "result": "passed"
+  },
+  "nodeFailureLoad": {
+    "rateTps": 20,
+    "durationSeconds": 120,
+    "requests": 2401,
+    "http202": 2398,
+    "failedRequests": 3,
+    "apiP95Ms": 17.49,
+    "acceptedProcessedInDynamoDb": 2398,
+    "fraudAlertEvents": 238,
+    "transientMessageProcessingFailures": 7,
+    "transientFailureCause": "UnknownHostException during node shutdown on retried SQS deliveries; the affected transaction IDs already had a decision log.",
+    "dlqMessages": 0,
+    "nodeReplaced": true,
+    "result": "recovered"
+  },
+  "nodeReplacementValidation": {
+    "oldNode": "ip-10-20-1-107.ap-southeast-2.compute.internal",
+    "replacementNode": "ip-10-20-1-250.ap-southeast-2.compute.internal",
+    "durationSeconds": 140,
+    "readyNodes": 2,
+    "runningWorkerPods": 2,
+    "hpaAfter": {"api": 2, "worker": 2},
+    "note": "The node-failure script was hardened after the load run to wait for a replacement Ready node in addition to worker capacity."
+  },
+  "cleanup": {
+    "status": "complete",
+    "terraformResourcesDestroyed": 76,
+    "terraformStateResourcesRemaining": 0,
+    "leftover": "Only the EKS cluster KMS key is pending deletion for the AWS minimum of 7 days; the pre-existing default VPC and the temporary IAM user/access key remain outside Terraform.",
+    "evidence": "aws-cleanup.json"
+  }
+}

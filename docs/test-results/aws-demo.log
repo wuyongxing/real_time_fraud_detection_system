@@ -1,0 +1,16 @@
+Submitting demo transactions with run id 7a65f7d5
+  POST normal                 -> 202
+  POST high-amount            -> 202
+  POST suspicious-account     -> 202
+
+Detection result:
+  normal                 flagged=False transactionId=demo-7a65f7d5-normal
+  high-amount            flagged=True transactionId=demo-7a65f7d5-amount
+  suspicious-account     flagged=True transactionId=demo-7a65f7d5-account
+
+Fraud alerts:
+  demo-7a65f7d5-amount rules=[{'ruleId': 'AMOUNT_THRESHOLD', 'reason': 'Amount 15000.00 USD exceeds the threshold of 10000 USD'}] amount=15000.0 USD account=****ount
+  demo-7a65f7d5-account rules=[{'ruleId': 'SUSPICIOUS_ACCOUNT', 'reason': 'Account is present in the suspicious-account list'}] amount=80.0 USD account=****-001
+
+CloudWatch log group /fraud-detection/dev/app contains API and worker events for all demo trace IDs.
+Demo verification passed.

@@ -14,6 +14,12 @@
     <name>Fraud Service</name>
     <description>Ingestion API, SQS worker, rule execution, alerting and observability</description>
 
+    <properties>
+        <jib.version>3.5.4</jib.version>
+        <jib.image.repository>fraud-service</jib.image.repository>
+        <jib.image.tag>latest</jib.image.tag>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.frauddetection</groupId>
@@ -58,6 +64,10 @@
         </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sts</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
             <artifactId>apache-client</artifactId>
         </dependency>
         <dependency>
@@ -83,6 +93,35 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>com.google.cloud.tools</groupId>
+                <artifactId>jib-maven-plugin</artifactId>
+                <version>${jib.version}</version>
+                <configuration>
+                    <from>
+                        <image>eclipse-temurin:21-jre</image>
+                        <platforms>
+                            <platform>
+                                <os>linux</os>
+                                <architecture>amd64</architecture>
+                            </platform>
+                        </platforms>
+                    </from>
+                    <to>
+                        <image>${jib.image.repository}:${jib.image.tag}</image>
+                    </to>
+                    <container>
+                        <mainClass>com.frauddetection.FraudDetectionApplication</mainClass>
+                        <user>10001</user>
+                        <jvmFlags>
+                            <jvmFlag>-XX:MaxRAMPercentage=75.0</jvmFlag>
+                        </jvmFlags>
+                        <ports>
+                            <port>8080</port>
+                        </ports>
+                    </container>
+                </configuration>
             </plugin>
         </plugins>
     </build>

@@ -13,7 +13,7 @@ BASE_URL=http://127.0.0.1:8080 RATE=50 DURATION=2m FRAUD_RATIO=0.1 \
 
 ## EKS
 
-Start a port-forward in one terminal:
+For functional checks, start a port-forward in one terminal:
 
 ```bash
 kubectl -n fraud-detection port-forward svc/fraud-detection-api 8080:80
@@ -33,6 +33,25 @@ objects must be able to observe CPU utilization. Observe:
 kubectl -n fraud-detection get hpa -w
 kubectl -n fraud-detection get pods -w
 ```
+
+Port-forward latency includes the network path between the workstation and
+EKS. For the API latency SLO, run k6 from inside the cluster:
+
+```bash
+kubectl -n fraud-detection create configmap fraud-k6-script \
+  --from-file=transactions.js=load/transactions.js
+kubectl apply -f load/eks-k6-job.yaml
+kubectl -n fraud-detection logs job/fraud-k6-load -f
+```
+
+The Job uses the Service DNS name, 100 TPS, 10 minutes, a 10 percent fraud
+ratio, and the `aws-k6` transaction prefix. Edit the Job environment values for
+a shorter run. Set `RUN_PREFIX` to a unique value when you need to isolate a
+run in CloudWatch Logs Insights.
+
+The repository does not install a cluster autoscaler. HPA can create pods that
+remain pending when the two worker nodes are full; install Cluster Autoscaler or
+Karpenter if the load must grow cluster capacity.
 
 ## What to Verify
 

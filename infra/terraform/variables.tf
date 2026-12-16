@@ -48,7 +48,7 @@ variable "single_nat_gateway" {
 variable "node_instance_type" {
   description = "Instance type for the EKS managed node group"
   type        = string
-  default     = "t3.medium"
+  default     = "c7i-flex.large"
 }
 
 variable "node_min_size" {

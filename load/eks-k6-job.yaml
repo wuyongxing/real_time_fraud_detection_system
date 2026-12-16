@@ -1,0 +1,44 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fraud-k6-load
+  namespace: fraud-detection
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:2.4.0
+          command: ["/usr/bin/k6"]
+          args: ["run", "/scripts/transactions.js"]
+          env:
+            - name: BASE_URL
+              value: http://fraud-detection-api.fraud-detection.svc.cluster.local
+            - name: RATE
+              value: "100"
+            - name: DURATION
+              value: 10m
+            - name: FRAUD_RATIO
+              value: "0.1"
+            - name: RUN_PREFIX
+              value: aws-k6
+            - name: K6_NO_USAGE_REPORT
+              value: "true"
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      volumes:
+        - name: script
+          configMap:
+            name: fraud-k6-script

@@ -1,0 +1,11 @@
+{
+  "table": "fraud-detection-dev-processed-transactions",
+  "processedCountsByPrefix": {
+    "aws-k6-": 60601,
+    "aws-node-": 2398,
+    "load-": 3500,
+    "demo-": 3,
+    "resilience-": 0
+  },
+  "notes": "aws-k6- includes 60000 transactions from the 10-minute load and 601 from the 30-second smoke. aws-node- equals the 2398 successful 202 responses from the node-failure load. load- includes the two 500-transaction correctness runs, the first 500-transaction pod test that did not delete a pod, and the successful 2000-transaction pod-failure run."
+}

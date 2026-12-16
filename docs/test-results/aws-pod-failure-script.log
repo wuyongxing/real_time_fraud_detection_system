@@ -1,0 +1,10 @@
+Deleting worker pod fraud-detection-worker-846f6697d4-kpx5z in namespace fraud-detection.
+pod "fraud-detection-worker-846f6697d4-kpx5z" deleted from fraud-detection namespace
+Waiting for the replacement rollout.
+Waiting for deployment "fraud-detection-worker" rollout to finish: 1 of 2 updated replicas are available...
+deployment "fraud-detection-worker" successfully rolled out
+NAME                                      READY   STATUS    RESTARTS   AGE   IP            NODE                                             NOMINATED NODE   READINESS GATES
+fraud-detection-worker-846f6697d4-6zph7   1/1     Running   0          17s   10.20.2.6     ip-10-20-2-35.ap-southeast-2.compute.internal    <none>           <none>
+fraud-detection-worker-846f6697d4-zwlzb   1/1     Running   0          23m   10.20.1.122   ip-10-20-1-107.ap-southeast-2.compute.internal   <none>           <none>
+NAME                     REFERENCE                           TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+fraud-detection-worker   Deployment/fraud-detection-worker   cpu: 0%/60%   2         10        2          38m

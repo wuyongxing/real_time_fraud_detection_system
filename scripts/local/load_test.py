@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Send a load run to a running local API and verify the outcomes.
+"""Send a load run to an API and verify its AWS-backed outcomes.
 
-This is a functional local benchmark. The Moto process limits throughput, so
-the numbers are useful as a baseline and for catching regressions, not as a
-substitute for the EKS performance run.
+The default configuration targets the local Moto environment. The same harness
+can verify a deployed AWS stack by omitting AWS_ENDPOINT_URL and supplying the
+real resources, credentials, and API endpoint. Moto limits throughput, so use
+the k6 scenario for the production performance target.
 """
 
 from __future__ import annotations
@@ -28,9 +29,17 @@ DETECTION_SLO_P95_MS = 2000.0
 
 def main() -> None:
     region = required_env("AWS_REGION")
-    endpoint = required_env("AWS_ENDPOINT_URL")
+    endpoint = os.environ.get("AWS_ENDPOINT_URL") or None
     table_name = required_env("IDEMPOTENCY_TABLE_NAME")
-    alert_queue_url = required_env("LOCAL_ALERT_QUEUE_URL")
+    alert_queue_url = (
+        os.environ.get("ALERT_QUEUE_URL")
+        or os.environ.get("LOCAL_ALERT_QUEUE_URL")
+        or ""
+    )
+    if not alert_queue_url:
+        raise SystemExit(
+            "Missing environment variable ALERT_QUEUE_URL or LOCAL_ALERT_QUEUE_URL"
+        )
     log_group = required_env("CLOUDWATCH_LOG_GROUP")
 
     transaction_count = int(os.environ.get("LOAD_TRANSACTIONS", "300"))
@@ -107,7 +116,8 @@ def main() -> None:
             and len(log_events) == transaction_count
         ),
     }
-    result_path = Path(".local") / "load-result.json"
+    result_path = Path(os.environ.get("LOAD_RESULT_PATH", ".local/load-result.json"))
+    result_path.parent.mkdir(parents=True, exist_ok=True)
     result_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
     print("\nLoad result:")
@@ -124,11 +134,11 @@ def main() -> None:
     print(f"  Result file:               {result_path}")
 
     if not result["correctnessOk"]:
-        raise SystemExit("Local load test failed correctness checks")
+        raise SystemExit("Load test failed correctness checks")
     if os.environ.get("LOAD_ENFORCE_SLO", "false") == "true" and not (
         result["apiP95Below200ms"] and result["detectionP95Below2000ms"]
     ):
-        raise SystemExit("Local load test missed a latency target")
+        raise SystemExit("Load test missed a latency target")
 
 
 def build_cases(prefix: str, count: int, fraud_ratio: float) -> list[dict]:
@@ -306,12 +316,13 @@ def parse_alert(body: str) -> dict | None:
         return None
     if envelope.get("Type") == "Notification":
         try:
-            return json.loads(envelope.get("Message", "{}"))
+            alert = json.loads(envelope.get("Message", "{}"))
         except json.JSONDecodeError:
             return None
+        return alert if alert.get("transactionId") else None
     if envelope.get("Type") == "SubscriptionConfirmation":
         return None
-    return envelope
+    return envelope if envelope.get("transactionId") else None
 
 
 def dlq_count(sqs) -> int:

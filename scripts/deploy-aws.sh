@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-for command in terraform aws helm kubectl docker; do
+for command in terraform aws helm kubectl; do
   if ! command -v "$command" >/dev/null 2>&1; then
     echo "Required command not found: $command" >&2
     exit 1
@@ -34,10 +34,31 @@ ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 REGISTRY="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com"
 
 if [[ "${SKIP_BUILD:-false}" != "true" ]]; then
-  aws ecr get-login-password --region "$REGION" \
-    | docker login --username AWS --password-stdin "$REGISTRY"
-  docker build --platform linux/amd64 -t "${REPOSITORY_URL}:${IMAGE_TAG}" .
-  docker push "${REPOSITORY_URL}:${IMAGE_TAG}"
+  if [[ "${BUILD_WITH_JIB:-auto}" == "true" ]] || ! command -v docker >/dev/null 2>&1; then
+    if [[ -z "${MVN:-}" ]]; then
+      if command -v mvn >/dev/null 2>&1; then
+        MVN=mvn
+      elif [[ -x "$ROOT_DIR/mvnw" ]]; then
+        MVN="$ROOT_DIR/mvnw"
+      else
+        echo "Neither mvn nor ./mvnw is available for the Jib build" >&2
+        exit 1
+      fi
+    fi
+    echo "Building and pushing ${REPOSITORY_URL}:${IMAGE_TAG} with Jib"
+    "$MVN" -B -ntp -pl fraud-service -am install -Dmaven.test.skip=true
+    ECR_PASSWORD="$(aws ecr get-login-password --region "$REGION")"
+    "$MVN" -B -ntp -f fraud-service/pom.xml jib:build \
+      -Djib.image.repository="$REPOSITORY_URL" \
+      -Djib.image.tag="$IMAGE_TAG" \
+      -Djib.to.auth.username=AWS \
+      -Djib.to.auth.password="$ECR_PASSWORD"
+  else
+    aws ecr get-login-password --region "$REGION" \
+      | docker login --username AWS --password-stdin "$REGISTRY"
+    docker build --platform linux/amd64 -t "${REPOSITORY_URL}:${IMAGE_TAG}" .
+    docker push "${REPOSITORY_URL}:${IMAGE_TAG}"
+  fi
 fi
 
 aws eks update-kubeconfig --region "$REGION" --name "$CLUSTER_NAME"
@@ -49,9 +70,15 @@ helm upgrade --install metrics-server metrics-server/metrics-server \
   --set 'args[0]=--kubelet-insecure-tls' \
   --wait --timeout 5m
 
+HELM_VALUES_ARGS=()
+if [[ -n "${HELM_VALUES_FILE:-}" ]]; then
+  HELM_VALUES_ARGS=(--values "$HELM_VALUES_FILE")
+fi
+
 helm upgrade --install fraud-detection "$ROOT_DIR/deploy/helm/fraud-detection" \
   --namespace "$NAMESPACE" \
   --create-namespace \
+  ${HELM_VALUES_ARGS[@]+"${HELM_VALUES_ARGS[@]}"} \
   --set-string image.repository="$REPOSITORY_URL" \
   --set-string image.tag="$IMAGE_TAG" \
   --set-string aws.region="$REGION" \

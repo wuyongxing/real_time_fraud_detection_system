@@ -206,6 +206,12 @@ The deployment script installs `metrics-server`. If the metrics API is
 unavailable, HPA reports `Unknown` metrics. Reinstall or repair metrics-server
 before running a load test.
 
+If the HPA requests more replicas but pods stay `Pending`, check node capacity
+first. The managed node group has a fixed desired size and no cluster
+autoscaler, so the HPA can only schedule as many pods as the nodes can hold.
+Scale the node group or install a node autoscaler before treating the replica
+count as a capacity limit.
+
 ## Failure Injection
 
 Run a load source before injecting failures. The k6 scenario in

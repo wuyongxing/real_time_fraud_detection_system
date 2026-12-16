@@ -1,0 +1,42 @@
+{
+  "completedAtUtc": "2026-12-16T05:23:37Z",
+  "terraformDestroy": {
+    "exitCode": 0,
+    "resourcesDestroyed": 76,
+    "terraformStateResourcesRemaining": 0
+  },
+  "verifiedEmpty": {
+    "eksClusters": 0,
+    "ecrRepositories": 0,
+    "sqsQueues": 0,
+    "snsTopics": 0,
+    "dynamodbTables": 0,
+    "cloudWatchLogGroups": 0,
+    "cloudWatchAlarms": 0,
+    "autoScalingGroups": 0,
+    "launchTemplates": 0,
+    "projectIamRoles": 0,
+    "oidcProviders": 0,
+    "ebsVolumes": 0,
+    "nonDefaultSecurityGroups": 0,
+    "loadBalancers": 0,
+    "elasticIps": 0
+  },
+  "terminatedEc2Instances": 4,
+  "deletedNatGateways": 2,
+  "remaining": {
+    "vpc": "Default VPC only (172.31.0.0/16), pre-existing",
+    "kmsKey": {
+      "keyId": "6d9a37eb-d878-46b0-bbfb-163c41329170",
+      "state": "PendingDeletion",
+      "pendingWindowInDays": 7,
+      "deletionDateUtc": "2026-12-23T05:23:07Z"
+    },
+    "iamUser": "The temporary fraud-test-deployer IAM user and its access key are outside Terraform and must be deleted by the account owner after testing."
+  },
+  "notes": [
+    "The temporary SQS test subscriber queues and SNS subscriptions were deleted before Terraform destroy.",
+    "The EKS cluster KMS key is retained by AWS for the minimum pending-deletion window; Terraform was configured with a 7-day window for future runs.",
+    "The Resource Groups Tagging API briefly returned deleted NAT gateways and a security group while its index was eventually consistent; direct service checks and Terraform state confirmed they were gone."
+  ]
+}

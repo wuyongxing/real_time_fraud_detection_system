@@ -2,6 +2,7 @@
 target/
 **/target/
 *.log
+!docs/test-results/*.log
 
 # Local toolchain and emulator state
 .tools/

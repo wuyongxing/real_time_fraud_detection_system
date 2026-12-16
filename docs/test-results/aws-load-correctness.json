@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-12-16T04:34:40.955006+00:00",
+  "runId": "400f8e6e",
+  "transactions": 500,
+  "rateTarget": 100.0,
+  "httpAccepted": 500,
+  "httpFailed": 0,
+  "apiLatencyMs": {
+    "p50": 1433.6477923206985,
+    "p95": 1937.1123746968806,
+    "p99": 2172.3664170131087,
+    "count": 500
+  },
+  "processed": 500,
+  "expectedFraudAlerts": 50,
+  "alertsReceived": 50,
+  "missingAlertIds": [],
+  "unexpectedAlertIds": [],
+  "duplicateAlertIds": [],
+  "dlqMessages": 0,
+  "decisionLogs": 500,
+  "detectionLatencyMs": {
+    "p50": 52.0,
+    "p95": 144.0,
+    "p99": 315.0,
+    "count": 500
+  },
+  "apiP95Below200ms": false,
+  "detectionP95Below2000ms": true,
+  "correctnessOk": true
+}

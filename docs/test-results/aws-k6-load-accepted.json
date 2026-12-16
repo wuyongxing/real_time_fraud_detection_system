@@ -1,0 +1,18 @@
+{
+  "status": "Complete",
+  "query": "fields event\n| filter traceId like /^k6-/\n| stats count() as events by event\n",
+  "rows": [
+    {
+      "event": "TRANSACTION_PROCESSED",
+      "events": "54108"
+    },
+    {
+      "event": "TRANSACTION_ACCEPTED",
+      "events": "60000"
+    },
+    {
+      "event": "FRAUD_ALERT",
+      "events": "5892"
+    }
+  ]
+}

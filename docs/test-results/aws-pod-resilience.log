@@ -1,0 +1,14 @@
+Sending 2000 transactions at up to 100.0 TPS (run 49724808)
+
+Load result:
+  HTTP accepted:             2000
+  HTTP failed:               0
+  API latency p50/p95/p99:   1768.5/2493.7/3384.9 ms
+  Processed:                 2000/2000
+  Detection latency p50/p95/p99: 42.0/102.0/163.0 ms
+  Fraud alerts:              200 (expected 200)
+  Missing/unexpected/dupes:  0/0/0
+  DLQ messages:              0
+  API p95 target:            False
+  Detection p95 target:      True
+  Result file:               /Users/leiyutian/Desktop/dsh/.local/aws-pod-resilience.json

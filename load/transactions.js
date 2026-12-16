@@ -5,6 +5,7 @@ const baseUrl = __ENV.BASE_URL || 'http://127.0.0.1:8080';
 const fraudRatio = Number(__ENV.FRAUD_RATIO || '0.1');
 const rate = Number(__ENV.RATE || '100');
 const duration = __ENV.DURATION || '2m';
+const runPrefix = __ENV.RUN_PREFIX || 'load';
 
 export const options = {
   scenarios: {
@@ -27,7 +28,7 @@ export const options = {
 
 export function sendTransaction() {
   const runId = `${__VU}-${__ITER}-${Date.now()}`;
-  const transactionId = `load-${runId}`;
+  const transactionId = `${runPrefix}-${runId}`;
   const isFraud = Math.random() < fraudRatio;
   const payload = JSON.stringify({
     transactionId: transactionId,
