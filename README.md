@@ -293,6 +293,68 @@ The Helm chart creates:
 - health probes, resource limits, topology spread, and hardened pod security
   settings.
 
+### 0. Configure AWS Credentials
+
+The repository never stores AWS credentials. Use a non-root IAM user for this
+exercise. For a disposable Free Tier account, attach `AdministratorAccess`
+temporarily; for a shared or production account, use a narrowly scoped
+deployment role instead. Do not create access keys for the root user.
+
+1. In the AWS console, create an IAM user (for example,
+   `fraud-test-deployer`) without console access.
+2. Attach the policy needed for the Terraform and deployment steps.
+3. Create an access key of type **Command Line Interface (CLI)**.
+4. On the workstation, create a named profile. If `~/.aws` already contains
+   profiles, append these sections instead of overwriting the files. Replace
+   the placeholders with the access key values:
+
+```bash
+mkdir -p ~/.aws
+
+cat > ~/.aws/credentials <<'EOF'
+[fraud-test]
+aws_access_key_id = YOUR_ACCESS_KEY_ID
+aws_secret_access_key = YOUR_SECRET_ACCESS_KEY
+EOF
+
+cat > ~/.aws/config <<'EOF'
+[profile fraud-test]
+region = us-east-1
+output = json
+EOF
+
+chmod 600 ~/.aws/credentials ~/.aws/config
+```
+
+5. Use the profile explicitly. The deployment scripts call AWS CLI and
+   Terraform, which both honor `AWS_PROFILE`:
+
+```bash
+export AWS_PROFILE=fraud-test
+aws sts get-caller-identity --profile fraud-test
+```
+
+The credentials files are outside the repository and must never be committed.
+After the short-lived test, delete the access key and the temporary IAM user.
+
+### Region selection
+
+AWS accounts are global; `ap-southeast-2` in the console is only the currently
+selected Region. Use the Region selector in the console to switch Regions;
+IAM users and access keys are not regional. The SDK and Terraform use the
+Region configured for the run, so keep these values consistent:
+
+- the `region` in the AWS profile;
+- `aws_region` in `infra/terraform/terraform.tfvars`;
+- the Region selected for the console and `aws`/`kubectl` commands.
+
+The examples and pricing estimates in this repository use `us-east-1`.
+`ap-southeast-2` is also supported: set the profile `region` and
+`aws_region` to `ap-southeast-2` before applying. Prices, available EKS
+versions, and service quotas can differ by Region. This guide targets AWS
+Global; AWS China is a separate account and partition with different endpoint
+domains and needs additional adaptation.
+
 ### 1. Provision AWS Resources
 
 ```bash
