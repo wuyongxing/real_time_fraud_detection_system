@@ -1,5 +1,49 @@
 # Operations Runbook
 
+## Prerequisites
+
+Run the commands in this runbook from the repository root.
+
+### Local development and tests
+
+- JDK 21 (the project targets Java 21)
+- Python 3.11 or newer
+- Git
+- The Maven wrapper (`./mvnw`); a system Maven installation is not required
+- The Python packages in `requirements-dev.txt` (`moto`, `boto3`, Flask, and
+  Flask-CORS), installed in a virtual environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+Local development, the demo, and the integration tests use the Moto endpoint
+and do not require an AWS account or AWS credentials. The start-to-finish local
+flow is in the [README quick start](../README.md#quick-start-with-the-local-aws-emulator)
+and [local development guide](local-development.md).
+
+### AWS operations
+
+The deployment, failure-injection, and teardown sections additionally assume:
+
+- an AWS account and credentials permitted to create and delete the Terraform
+  resources;
+- Terraform 1.9 or newer;
+- AWS CLI v2;
+- Helm 3;
+- kubectl, plus a kubeconfig for the target EKS cluster (for example, from
+  `aws eks update-kubeconfig`);
+- JDK 21 and the Maven wrapper, or Docker, to build the service image. Without
+  Docker, `scripts/deploy-aws.sh` uses the Jib Maven plugin;
+- k6 only when running the k6 scenario from a workstation; see
+  [load/README.md](../load/README.md) for the in-cluster Job alternative.
+
+Configure the credential profile and Region as described in
+[AWS Deployment](../README.md#aws-deployment). Keep the profile Region,
+Terraform `aws_region`, and kubeconfig Region aligned.
+
 ## Deployment
 
 1. Apply Terraform:
